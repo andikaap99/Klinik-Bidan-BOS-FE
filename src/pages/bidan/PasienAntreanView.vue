@@ -58,10 +58,10 @@
           </thead>
           <tbody>
             <tr
-              v-for="row in filtered"
-              :key="row.rm"
+              v-for="row in items"
+              :key="row.no_rm"
               :class="
-                row.status === 'Sedang Diperiksa'
+                row.status === 'sedang_diperiksa'
                   ? 'bg-rose-50/40'
                   : 'bg-white border-b border-slate-100 hover:bg-slate-50/50'
               "
@@ -69,21 +69,21 @@
               <td class="px-3 py-3">
                 <span
                   class="bg-blue-50 text-blue-600 font-bold text-xs px-3 py-1 rounded-lg inline-block"
-                  >{{ row.rm }}</span
+                  >{{ row.no_rm }}</span
                 >
               </td>
               <td class="px-3 py-3">
                 <div class="flex items-center gap-1">
                   <Clock class="w-3.5 h-3.5 text-slate-400" /><span
                     class="text-xs font-bold text-slate-700"
-                    >{{ row.waktu }}</span
+                    >{{ row.visit_date }}, {{ row.visit_time }} WIB</span
                   >
                 </div>
               </td>
               <td class="px-3 py-3">
                 <div class="flex items-center gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-rose-700"></span
-                  ><span class="text-xs font-semibold text-slate-700">{{ row.layanan }}</span>
+                  ><span class="text-xs font-semibold text-slate-700">{{ row.service_name }}</span>
                 </div>
               </td>
               <td class="px-3 py-3">
@@ -92,12 +92,12 @@
                   :class="statusClass(row.status)"
                 >
                   <span class="w-1.5 h-1.5 rounded-full" :class="statusDot(row.status)"></span
-                  >{{ row.status }}
+                  >{{ statusText(row.status) }}
                 </span>
               </td>
               <td class="px-3 py-3 text-right">
                 <button
-                  @click="router.push(`/bidan/antrean/${row.rm}`)"
+                  @click="router.push(`/bidan/antrean/${row.no_rm}`)"
                   class="bg-blue-50 hover:bg-blue-100 text-[#14234B] font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors"
                 >
                   Detail
@@ -139,68 +139,79 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Calendar, UserPlus, Search, Clock } from 'lucide-vue-next'
+import { visitService } from '../../services/visitService'
+import type { VisitSummary } from '../../types/visit'
 
 const router = useRouter()
 const search = ref('')
-const activeFilter = ref('Semua (8)')
-const filters = ['Semua (8)', 'Sedang Diperiksa (3)', 'Dalam Antrean (1)', 'Selesai (2)']
+const activeFilter = ref('Semua')
+const page = ref(1)
+const pageSize = ref(6)
+const items = ref<VisitSummary[]>([])
+const total = ref(0)
+const counts = ref({ all: 0, sedang: 0, antrean: 0, selesai: 0 })
 
-const rows = [
-  {
-    rm: 'RM-2024-0891',
-    waktu: '24 Okt 2024, 08:30 WIB',
-    layanan: 'Pemeriksaan Ibu Hamil (ANC)',
-    status: 'Sedang Diperiksa',
-  },
-  {
-    rm: 'RM-2024-0892',
-    waktu: '24 Okt 2024, 09:15 WIB',
-    layanan: 'Pemeriksaan USG 2D/3D',
-    status: 'Dalam Antrean',
-  },
-  {
-    rm: 'RM-2024-0893',
-    waktu: '24 Okt 2024, 09:45 WIB',
-    layanan: 'Keluarga Berencana (KB)',
-    status: 'Dalam Antrean',
-  },
-  {
-    rm: 'RM-2024-0894',
-    waktu: '24 Okt 2024, 08:00 WIB',
-    layanan: 'Imunisasi Bayi (BCG/Polio)',
-    status: 'Selesai',
-  },
-  {
-    rm: 'RM-2024-0895',
-    waktu: '24 Okt 2024, 07:30 WIB',
-    layanan: 'Pijat Bayi & Anak',
-    status: 'Selesai',
-  },
-]
+const statusMap: Record<string, string> = {
+  Semua: '',
+  'Sedang Diperiksa': 'sedang_diperiksa',
+  'Dalam Antrean': 'dalam_antrean',
+  Selesai: 'selesai',
+}
 
-const filtered = computed(() =>
-  rows.filter((r) => {
-    const q = search.value.toLowerCase()
-    const matchSearch = !q || r.rm.toLowerCase().includes(q) || r.layanan.toLowerCase().includes(q)
-    let matchStatus = true
-    if (activeFilter.value.startsWith('Sedang')) matchStatus = r.status === 'Sedang Diperiksa'
-    else if (activeFilter.value.startsWith('Dalam')) matchStatus = r.status === 'Dalam Antrean'
-    else if (activeFilter.value.startsWith('Selesai')) matchStatus = r.status === 'Selesai'
-    return matchSearch && matchStatus
-  }),
-)
+const filters = computed(() => [
+  `Semua (${counts.value.all})`,
+  `Sedang Diperiksa (${counts.value.sedang})`,
+  `Dalam Antrean (${counts.value.antrean})`,
+  `Selesai (${counts.value.selesai})`,
+])
+
+const activeLabel = computed(() => activeFilter.value.split(' (')[0])
+
+function statusText(s: string) {
+  if (s === 'sedang_diperiksa') return 'Sedang Diperiksa'
+  if (s === 'dalam_antrean') return 'Dalam Antrean'
+  return 'Selesai'
+}
+
+async function loadCounts() {
+  const all = await visitService.getVisits({ limit: 1000 })
+  counts.value.all = all.total
+  counts.value.sedang = all.items.filter((v) => v.status === 'sedang_diperiksa').length
+  counts.value.antrean = all.items.filter((v) => v.status === 'dalam_antrean').length
+  counts.value.selesai = all.items.filter((v) => v.status === 'selesai').length
+}
+
+async function load() {
+  const st = statusMap[activeLabel.value as string] ?? ''
+  const res = await visitService.getVisits({
+    patient_id: search.value || undefined,
+    status: (st || undefined) as 'sedang_diperiksa' | 'dalam_antrean' | 'selesai' | undefined,
+    limit: pageSize.value,
+    offset: (page.value - 1) * pageSize.value,
+  })
+  items.value = res.items
+  total.value = res.total
+}
+
+onMounted(async () => {
+  await loadCounts()
+  await load()
+})
+watch([activeLabel, search, page], () => load())
 
 function statusClass(s: string) {
-  if (s === 'Sedang Diperiksa') return 'bg-[#6B1D2F] text-white'
-  if (s === 'Dalam Antrean') return 'bg-rose-100 text-rose-800'
+  const t = statusText(s)
+  if (t === 'Sedang Diperiksa') return 'bg-[#6B1D2F] text-white'
+  if (t === 'Dalam Antrean') return 'bg-rose-100 text-rose-800'
   return 'bg-indigo-100/80 text-indigo-600'
 }
 function statusDot(s: string) {
-  if (s === 'Sedang Diperiksa') return 'bg-white'
-  if (s === 'Dalam Antrean') return 'bg-[#6B1D2F]'
+  const t = statusText(s)
+  if (t === 'Sedang Diperiksa') return 'bg-white'
+  if (t === 'Dalam Antrean') return 'bg-[#6B1D2F]'
   return 'bg-indigo-600'
 }
 </script>

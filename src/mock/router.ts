@@ -98,7 +98,7 @@ export async function handle(req: any, res: any, _next: any) {
     if (!user) return json(res, 401, { code: 'TOKEN_EXPIRED', message: 'Belum login' })
     const b = await parseBody(req)
     const p = db.patients.find((x: any) => x.nik === b.nik && x.tanggal_lahir === b.tanggal_lahir && !x.account_id)
-    if (!p) return json(res, 409, { code: 'CLAIM_FAILED', message: 'Gagal klaim' })
+    if (!p) return json(res, 409, { code: 'CLAIM_FAILED', message: 'Data pasien tidak ditemukan atau sudah terhubung ke akun lain' })
     p.account_id = user.id
     return json(res, 200, p)
   }
@@ -154,6 +154,8 @@ export async function handle(req: any, res: any, _next: any) {
     const pid = url.searchParams.get('patient_id'); if (pid) list = list.filter((v: any) => v.patient_id === pid)
     const st = url.searchParams.get('status'); if (st) list = list.filter((v: any) => v.status === st)
     const vd = url.searchParams.get('visit_date'); if (vd) list = list.filter((v: any) => v.visit_date === vd)
+    const df = url.searchParams.get('date_from'); if (df) list = list.filter((v: any) => v.visit_date >= df)
+    const dt = url.searchParams.get('date_to'); if (dt) list = list.filter((v: any) => v.visit_date <= dt)
     const items = list.map((v: any) => {
       const p = db.patients.find((x: any) => x.id === v.patient_id)
       return { id: v.id, patient: { id: p.id, no_rm: p.no_rm, nama_lengkap: p.nama_lengkap }, service: v.service, visit_date: v.visit_date, sesi: v.sesi, queue_number: v.queue_number, status: v.status }
@@ -214,12 +216,27 @@ export async function handle(req: any, res: any, _next: any) {
 
   // medical_record list
   if (path === '/medical_record' && method === 'GET') {
+    const patientId = url.searchParams.get('patient_id')
+    const dateFrom = url.searchParams.get('date_from')
+    const dateTo = url.searchParams.get('date_to')
+    const mine = user?.role === 'pasien'
+      ? new Set(db.patients.filter((p: any) => p.account_id === user.id).map((p: any) => p.id))
+      : null
     const grouped: any = {}
-    for (const [vid, r] of Object.entries(db.records as Record<string, any>)) {
-      const v = db.visits.find((x: any) => x.id === vid)
-      const p = db.patients.find((x: any) => x.id === v?.patient_id)
+    for (const v of db.visits) {
+      if (v.status !== 'selesai') continue
+      if (mine && !mine.has(v.patient_id)) continue
+      if (patientId && v.patient_id !== patientId) continue
+      if (dateFrom && v.visit_date < dateFrom) continue
+      if (dateTo && v.visit_date > dateTo) continue
+      const p = db.patients.find((x: any) => x.id === v.patient_id)
+      if (!p) continue
+      const r = (db.records as Record<string, any>)[v.id]
       if (!grouped[p.id]) grouped[p.id] = { patient: { id: p.id, no_rm: p.no_rm, nama_lengkap: p.nama_lengkap }, records: [] }
-      grouped[p.id].records.push({ visit_id: vid, visit_date: v.visit_date, service: v.service, keluhan: v.keluhan, patient_note: r.patient_note, next_control_date: r.next_control_date })
+      grouped[p.id].records.push({ visit_id: v.id, visit_date: v.visit_date, service: v.service, keluhan: v.keluhan, patient_note: r?.patient_note ?? null, next_control_date: r?.next_control_date ?? null })
+    }
+    for (const g of Object.values(grouped) as any[]) {
+      g.records.sort((a: any, b: any) => b.visit_date.localeCompare(a.visit_date))
     }
     return json(res, 200, paginate(Object.values(grouped), Number(url.searchParams.get('limit')) || 20, Number(url.searchParams.get('offset')) || 0))
   }
@@ -248,16 +265,20 @@ export async function handle(req: any, res: any, _next: any) {
     return json(res, 200, { generated_at: new Date().toISOString(), data: [] })
   }
   if (path === '/analytics/summary' && method === 'GET') {
-    return json(res, 200, { periode: { dari: '2026-10-08', sampai: '2026-11-07' }, total_kunjungan: db.visits.length, selesai: db.visits.filter((v: any) => v.status === 'selesai').length, batal: db.visits.filter((v: any) => v.status === 'batal').length, pasien_unik: new Set(db.visits.map((v: any) => v.patient_id)).size, pasien_baru: 0, rata_kunjungan_per_hari: 4.0 })
+    const dari = url.searchParams.get('date_from') || '2026-10-08'
+    const sampai = url.searchParams.get('date_to') || '2026-11-07'
+    return json(res, 200, { periode: { dari, sampai }, total_kunjungan: db.visits.length, selesai: db.visits.filter((v: any) => v.status === 'selesai').length, batal: db.visits.filter((v: any) => v.status === 'batal').length, pasien_unik: new Set(db.visits.map((v: any) => v.patient_id)).size, pasien_baru: 0, rata_kunjungan_per_hari: 4.0 })
   }
   if (path === '/analytics/trend' && method === 'GET') {
     return json(res, 200, { interval: url.searchParams.get('interval') || 'day', points: [] })
   }
   if (path === '/analytics/breakdown' && method === 'GET') {
-    return json(res, 200, { per_layanan: [], per_sesi: [], per_hari_minggu: [] })
+    return json(res, 200, { per_layanan: [], per_sesi: [{ sesi: 'pagi_siang', total: 0 }, { sesi: 'sore_malam', total: 0 }], per_hari_minggu: [] })
   }
   if (path === '/analytics/insight' && method === 'GET') {
-    return json(res, 200, { periode: { dari: '2026-10-08', sampai: '2026-11-07' }, narasi: 'Mock insight', generated_at: new Date().toISOString(), dari_cache: true })
+    const dari = url.searchParams.get('date_from') || '2026-10-08'
+    const sampai = url.searchParams.get('date_to') || '2026-11-07'
+    return json(res, 200, { periode: { dari, sampai }, narasi: 'Mock insight', generated_at: new Date().toISOString(), dari_cache: true })
   }
 
   // users (admin) basic

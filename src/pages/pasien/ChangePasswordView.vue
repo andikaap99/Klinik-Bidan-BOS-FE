@@ -13,17 +13,19 @@
             <label class="text-sm font-semibold">Password Baru</label>
             <input v-model="passwordForm.password_baru" :type="showPass ? 'text' : 'password'" class="w-full bg-blue-50/50 rounded-full px-4 py-3 mt-1" />
           </div>
-          <button type="button" @click="showPass = !showPass" class="text-sm text-[#B81D75]">Lihat/Sembunyikan Password</button>
+          <BaseButton variant="ghost" size="sm" class="self-start" @click="showPass = !showPass">
+            Lihat/Sembunyikan Password
+          </BaseButton>
           <div v-if="popupVisible" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
             <div class="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl text-center">
               <div class="text-[#B81D75] font-bold text-lg mb-2">{{ popupTitle }}</div>
               <p class="text-gray-600 text-sm">{{ popupMessage }}</p>
-              <button @click="handlePopupOk" class="mt-4 bg-[#B81D75] text-white rounded-full px-6 py-2 font-semibold">OK</button>
+              <BaseButton class="mt-4" @click="handlePopupOk">OK</BaseButton>
             </div>
           </div>
-          <button @click="submitPassword" class="w-full bg-[#B01268] text-white rounded-full py-3 font-semibold flex items-center justify-center gap-2 shadow-md" :disabled="isLoadingPassword">
+          <BaseButton block :loading="isLoadingPassword" @click="submitPassword">
             <KeyRound class="w-4 h-4" /> Perbarui Password
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>
@@ -35,6 +37,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Lock, KeyRound } from 'lucide-vue-next'
+import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import BottomNav from '@/components/BottomNav.vue'
 

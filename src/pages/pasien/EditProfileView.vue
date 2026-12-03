@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-slate-50 pb-24">
-    <TopHeader title="Pengaturan Akun & Keamanan" />
+    <TopHeader title="Edit Profil" back="/pasien/profile" />
     <div class="max-w-md mx-auto px-4 mt-4 space-y-4">
       <div class="bg-white rounded-2xl shadow-sm p-4">
         <div class="flex items-center gap-2 font-semibold text-slate-800 mb-3"><UserCheck class="w-5 h-5 text-pink-600" /> Informasi Profil</div>
@@ -18,9 +18,9 @@
             <input v-model="profileForm.nomor_wa" class="w-full bg-blue-50/50 rounded-full px-4 py-3 mt-1" />
           </div>
           <Popup v-if="popupVisible" :title="popupTitle" :message="popupMessage" @close="handlePopupClose" />
-          <button @click="submitProfile" class="w-full bg-[#B01268] text-white rounded-full py-3 font-semibold flex items-center justify-center gap-2 shadow-md" :disabled="isLoadingProfile">
+          <BaseButton block :loading="isLoadingProfile" @click="submitProfile">
             <Save class="w-4 h-4" /> Simpan Perubahan Profil
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>
@@ -32,6 +32,7 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { UserCheck, Save } from 'lucide-vue-next'
+import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import BottomNav from '@/components/BottomNav.vue'
 import Popup from '@/components/Popup.vue'

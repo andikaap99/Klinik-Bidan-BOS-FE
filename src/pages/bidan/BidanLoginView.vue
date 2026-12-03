@@ -53,12 +53,13 @@
 <script setup lang="ts">
 defineOptions({ name: 'BidanLoginView' })
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { User, Lock, Eye, EyeOff, ExternalLink } from 'lucide-vue-next'
 import { authService } from '@/services/authService'
 import type { LoginPayload } from '@/types/auth'
 
 const router = useRouter()
+const route = useRoute()
 const showPass = ref(false)
 const loading = ref(false)
 const error = ref('')
@@ -76,7 +77,8 @@ async function handleSubmit() {
     }
     localStorage.setItem('token', res.access_token)
     localStorage.setItem('user', JSON.stringify(res.user))
-    router.push('/bidan/dashboard')
+    const redirect = route.query.redirect
+    router.push(typeof redirect === 'string' && redirect.startsWith('/bidan') ? redirect : '/bidan/dashboard')
   } catch (e) {
     error.value = 'Username atau password salah. Silakan coba lagi.'
   } finally {
