@@ -26,20 +26,20 @@
             <label class="block text-sm font-semibold mb-1">Password <span class="text-red-500">*</span></label>
             <div class="flex items-center bg-blue-50/50 rounded-xl px-3">
               <input v-model="form.password" :type="showPass ? 'text' : 'password'" placeholder="Buat kata sandi" class="w-full bg-transparent py-3 outline-none" />
-              <button type="button" @click="showPass = !showPass" class="text-gray-500 text-sm">{{ showPass ? 'Sembunyi' : 'Lihat' }}</button>
+              <BaseButton variant="ghost" size="sm" class="shrink-0" @click="showPass = !showPass">{{ showPass ? 'Sembunyi' : 'Lihat' }}</BaseButton>
             </div>
           <p v-if="form.password && (form.password.length < 8 || form.password.length > 200)" class="text-xs text-red-500 mt-1">Password minimal 8 dan maksimal 200 karakter.</p>
           </div>
-          <button type="submit" class="w-full bg-[#B81D75] text-white rounded-full py-3 font-semibold" :disabled="loading">
+          <BaseButton type="submit" block :loading="loading">
             {{ loading ? 'Memproses...' : 'Daftar Akun' }}
-          </button>
+          </BaseButton>
         </form>
       </div>
       <div v-if="popupVisible" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
         <div class="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl text-center">
           <div class="text-[#B81D75] font-bold text-lg mb-2">{{ popupTitle }}</div>
           <p class="text-gray-600 text-sm">{{ popupMessage }}</p>
-          <button @click="popupVisible = false; router.push('/pasien/login')" class="mt-4 bg-[#B81D75] text-white rounded-full px-6 py-2 font-semibold">OK</button>
+          <BaseButton class="mt-4" @click="popupVisible = false; router.push('/pasien/login')">OK</BaseButton>
         </div>
       </div>
 
@@ -55,6 +55,7 @@
 defineOptions({ name: 'RegisterView' })
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import { authService } from '@/services/authService'
 import type { RegisterPayload } from '@/types/auth'

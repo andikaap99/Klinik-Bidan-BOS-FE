@@ -1,8 +1,8 @@
 <template>
-  <div class="space-y-6">
+  <div v-if="patient" class="space-y-6">
     <div class="flex items-start justify-between mb-6">
       <div>
-        <h1 class="text-xl font-bold text-[#14234B]">Ny. Siti Rahmawati</h1>
+        <h1 class="text-xl font-bold text-[#14234B]">{{ title }}</h1>
         <p class="text-xs text-slate-500 flex items-center gap-2">
           <router-link to="/bidan/antrean" class="text-xs font-medium text-slate-500 hover:text-[#14234B] inline-flex items-center gap-1">
             <ArrowLeft class="w-3.5 h-3.5" /> Kembali ke Daftar Antrean
@@ -153,27 +153,60 @@
       </button>
     </div>
   </div>
+  <div v-else class="text-center py-10 text-slate-500">
+    <p class="text-sm font-semibold">Data pasien tidak ditemukan.</p>
+  </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { visitService } from '../../services/visitService'
+import type { VisitSummary } from '../../types/visit'
 import { ArrowLeft, User, Calendar, ClipboardList, MessageSquare, Activity, Stethoscope, Pill, Plus, CheckCircle, BookOpen, FileText, CreditCard, Cake, Venus, Users, Phone, MapPin, Clock, HeartPulse } from 'lucide-vue-next'
 
-const patientData = [
-  { label: 'NO. REKAM MEDIS (RM)', value: 'RM-2024-1042', icon: FileText },
-  { label: 'NIK PASIEN', value: '3201124508980004', icon: CreditCard },
-  { label: 'NAMA LENGKAP', value: 'Ny. Siti Rahmawati', icon: User },
-  { label: 'TANGGAL LAHIR & USIA', value: '14 Mei 1999 (25 Tahun)', icon: Cake },
-  { label: 'JENIS KELAMIN', value: 'Perempuan', icon: Venus },
-  { label: 'NAMA PENANGGUNG JAWAB', value: 'Bpk. Ahmad Dahlan (Suami)', icon: Users },
-  { label: 'NO. HP (WHATSAPP)', value: '0812-8934-1102', icon: Phone },
-  { label: 'ALAMAT DOMISILI', value: 'Jl. Melati No. 12, RT 03/RW 05, Kel. Sukamaju', icon: MapPin },
-]
+interface PatientDetail {
+  rm: string
+  nik: string
+  nama: string
+  tglLahir: string
+  jk: string
+  penanggung: string
+  hp: string
+  alamat: string
+  waktu: string
+  layanan: string
+}
 
-const visitData = [
-  { label: 'NO. REKAM MEDIS (RM)', value: 'RM-2024-1042', icon: FileText, color: 'text-[#14234B]' },
-  { label: 'TANGGAL & WAKTU', value: '24 Okt 2024, 09:30 WIB', icon: Clock, color: 'text-[#14234B]' },
-  { label: 'PILIHAN LAYANAN', value: 'ANC Trimester 1', icon: HeartPulse, color: 'text-[#6B1D2F]' },
-]
+const route = useRoute()
+const noRm = computed(() => String(route.params.noRm ?? ''))
+const patient = ref<VisitSummary | undefined>(undefined)
+onMounted(async () => { patient.value = await visitService.getVisitDetail(noRm.value) })
+
+const patientData = computed(() => {
+  if (!patient.value) return []
+  const p = patient.value
+  return [
+    { label: 'NO. REKAM MEDIS (RM)', value: p.no_rm, icon: FileText },
+    { label: 'NIK PASIEN', value: p.nik, icon: CreditCard },
+    { label: 'NAMA LENGKAP', value: p.patient_name, icon: User },
+    { label: 'TANGGAL LAHIR & USIA', value: p.tglLahir, icon: Cake },
+    { label: 'JENIS KELAMIN', value: p.jk, icon: Venus },
+    { label: 'NAMA PENANGGUNG JAWAB', value: p.penanggung, icon: Users },
+    { label: 'NO. HP (WHATSAPP)', value: p.hp, icon: Phone },
+    { label: 'ALAMAT DOMISILI', value: p.alamat, icon: MapPin },
+  ]
+})
+
+const visitData = computed(() => {
+  if (!patient.value) return []
+  const p = patient.value
+  return [
+    { label: 'NO. REKAM MEDIS (RM)', value: p.no_rm, icon: FileText, color: 'text-[#14234B]' },
+    { label: 'TANGGAL & WAKTU', value: `${p.visit_date}, ${p.visit_time} WIB`, icon: Clock, color: 'text-[#14234B]' },
+    { label: 'PILIHAN LAYANAN', value: p.service_name, icon: HeartPulse, color: 'text-[#6B1D2F]' },
+  ]
+})
 
 const vitals = [
   { label: 'Tekanan Darah (TD)', value: '110/70 mmHg' },
@@ -189,4 +222,6 @@ const meds = [
   { name: 'Tablet Tambah Darah (Fe / Zat Besi)', sub: 'Pencegahan Anemia Ibu Hamil', dose: '1 x 1 tablet', qty: '30 Tablet', rule: 'Malam Hari Sebelum Tidur', badge: 'bg-blue-100/80 text-blue-700 text-[10px] font-semibold px-2 py-1 rounded-md', note: 'Minum dengan air putih/jeruk, hindari teh/kopi' },
   { name: 'Vitamin B6 (Pyridoxine) 10 mg', sub: 'Meredakan Mual Muntah (Nausea)', dose: '2 x 1 tablet', qty: '10 Tablet', rule: 'Saat Perut Terasa Mual', badge: 'bg-rose-100/90 text-[#6B1D2F] text-[10px] font-semibold px-2 py-1 rounded-md', note: 'Bila mual sudah mereda boleh dihentikan' },
 ]
+
+const title = computed(() => patient.value?.patient_name ?? 'Detail Kunjungan')
 </script>

@@ -15,19 +15,19 @@
             <label class="block text-sm font-semibold mb-1">Password <span class="text-red-500">*</span></label>
             <div class="flex items-center bg-blue-50/50 rounded-xl px-3">
               <input v-model="form.password" :type="showPass ? 'text' : 'password'" placeholder="Masukkan password" class="w-full bg-transparent py-3 outline-none" />
-              <button type="button" @click="showPass = !showPass" class="text-gray-500 text-sm">{{ showPass ? 'Sembunyi' : 'Lihat' }}</button>
+              <BaseButton variant="ghost" size="sm" class="shrink-0" @click="showPass = !showPass">{{ showPass ? 'Sembunyi' : 'Lihat' }}</BaseButton>
             </div>
           </div>
-          <button type="submit" class="w-full bg-[#B81D75] text-white rounded-full py-3 font-semibold" :disabled="loading">
+          <BaseButton type="submit" block :loading="loading">
             {{ loading ? 'Memproses...' : 'Masuk' }}
-          </button>
+          </BaseButton>
         </form>
       </div>
       <div v-if="popupVisible" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
         <div class="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl text-center">
           <div class="text-[#B81D75] font-bold text-lg mb-2">{{ popupTitle }}</div>
           <p class="text-gray-600 text-sm">{{ popupMessage }}</p>
-          <button @click="handlePopupOk" class="mt-4 bg-[#B81D75] text-white rounded-full px-6 py-2 font-semibold">OK</button>
+          <BaseButton class="mt-4" @click="handlePopupOk">OK</BaseButton>
         </div>
       </div>
       <p class="text-center text-sm mt-4">
@@ -41,12 +41,14 @@
 <script setup lang="ts">
 defineOptions({ name: 'LoginView' })
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import { authService } from '@/services/authService'
 import type { LoginPayload } from '@/types/auth'
 
 const router = useRouter()
+const route = useRoute()
 const showPass = ref(false)
 const loading = ref(false)
 const form = reactive({ username: '', password: '' })
@@ -55,7 +57,12 @@ const popupTitle = ref('')
 const popupMessage = ref('')
 const redirectOnOk = ref(false)
 function showPopup(title: string, message: string) { popupTitle.value = title; popupMessage.value = message; popupVisible.value = true }
-function handlePopupOk() { popupVisible.value = false; if (redirectOnOk.value) router.push('/pasien/home') }
+function handlePopupOk() {
+  popupVisible.value = false
+  if (!redirectOnOk.value) return
+  const redirect = route.query.redirect
+  router.push(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/pasien/home')
+}
 
 async function handleSubmit() {
   loading.value = true
