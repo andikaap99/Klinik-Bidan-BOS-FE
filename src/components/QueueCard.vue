@@ -16,6 +16,7 @@
         </span>
       </div>
       <div class="flex justify-between"><span class="text-slate-500">Layanan</span><span class="font-semibold text-slate-800">{{ serviceName }}</span></div>
+      <div v-if="visitDate" class="flex justify-between"><span class="text-slate-500">Tanggal Kunjungan</span><span class="font-semibold text-slate-800">{{ formatVisitDate(visitDate) }}</span></div>
       <div class="flex justify-between"><span class="text-slate-500">Sesi</span><span class="font-semibold text-slate-800">{{ formattedSesi }}</span></div>
       <div class="flex justify-between"><span class="text-slate-500">Perkiraan Dipanggil</span><span class="font-semibold text-pink-600">{{ formattedTime }}</span></div>
     </div>
@@ -38,7 +39,7 @@
         <Eye class="w-4 h-4" /> Detail Kunjungan
       </BaseButton>
       <BaseButton
-        v-if="status === 'antre' || status === 'dipanggil'"
+        v-if="status === 'antre'"
         variant="danger"
         block
         :loading="isCancelling"
@@ -110,7 +111,7 @@
             </div>
             <div class="flex justify-between gap-3">
               <span class="text-slate-500">Sesi</span>
-              <span class="font-semibold text-slate-800 text-right">{{ sesiLabel(detail.sesi) }}</span>
+              <span class="font-semibold text-slate-800 text-right">{{ visitSessionLabel(detail.sesi) }}</span>
             </div>
             <div class="flex justify-between gap-3">
               <span class="text-slate-500">Keluhan</span>
@@ -145,15 +146,18 @@
 import { computed, ref } from 'vue'
 import { Eye, X } from 'lucide-vue-next'
 import BaseButton from '@/components/BaseButton.vue'
-import type { VisitDetail } from '@/types/visit'
+import type { VisitDetail, VisitSession, VisitStatus } from '@/types/visit'
+import { visitService } from '@/services/visitService'
+import { visitSessionLabel } from '@/utils/visitSession'
 
 const emit = defineEmits(['cancel'])
 const props = defineProps<{
   visitId: string
   queueNumber: number | string
   serviceName?: string
-  sesi: string
-  status: 'antre' | 'dipanggil' | 'diperiksa' | 'selesai' | 'batal'
+  visitDate?: string
+  sesi?: VisitSession
+  status: VisitStatus
   antreanDiDepan: number
   estimasiMenit: number
   perkiraanDipanggil: string
@@ -179,12 +183,7 @@ async function loadDetail() {
   isLoadingDetail.value = true
   detailError.value = ''
   try {
-    const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-    const res = await fetch(`${base}/visits/${props.visitId}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
-    })
-    if (!res.ok) throw new Error('LOAD_VISIT_FAILED')
-    detail.value = (await res.json()) as VisitDetail
+    detail.value = await visitService.getVisitDetail(props.visitId)
   } catch {
     detailError.value = 'Gagal memuat detail kunjungan. Silakan coba lagi.'
   } finally {
@@ -205,13 +204,9 @@ function closeDetail() {
 }
 
 const formattedQueue = computed(() => String(props.queueNumber))
-const formattedSesi = computed(() => sesiLabel(props.sesi))
+const formattedSesi = computed(() => visitSessionLabel(props.sesi))
 const formattedTime = computed(() => formatTime(props.perkiraanDipanggil))
 const shortTime = computed(() => formatTime(props.perkiraanDipanggil, true))
-
-function sesiLabel(value: string): string {
-  return value === 'pagi_siang' ? 'Pagi / Siang' : value === 'sore_malam' ? 'Sore / Malam' : value
-}
 
 function formatTime(iso: string, short = false) {
   const d = new Date(iso)

@@ -1,2 +1,11 @@
 @import "tailwindcss";
+@import "./styles/theme.css";
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 button, a, [role="button"], [onclick], label[for] { cursor: pointer; }

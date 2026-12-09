@@ -115,7 +115,7 @@
 
           <div>
             <label class="text-xs text-gray-500">Tanggal Lahir <span class="text-red-500">*</span></label>
-            <input v-model="form.tanggal_lahir" type="date" class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1" />
+            <input v-model="form.tanggal_lahir" type="date" :max="today" class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1" />
           </div>
 
           <div>
@@ -176,6 +176,7 @@ import { AlertCircle, Pencil } from 'lucide-vue-next'
 import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import type { PatientDetail } from '@/types/patient'
+import { todayISO } from '@/utils/date'
 
 interface UpdatePatientPayload {
   nama_lengkap: string
@@ -189,6 +190,7 @@ interface UpdatePatientPayload {
 const route = useRoute()
 const router = useRouter()
 const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+const today = todayISO()
 const patientId = Array.isArray(route.params.id) ? route.params.id[0] || '' : String(route.params.id || '')
 
 const patient = ref<PatientDetail | null>(null)

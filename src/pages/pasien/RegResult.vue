@@ -68,7 +68,8 @@
         <div class="mt-4 text-sm text-gray-600">{{ patient?.nama_lengkap }}</div>
         <div v-if="patient?.no_rm" class="text-xs text-gray-500">{{ patient.no_rm }}</div>
         <div class="mt-4 text-sm text-gray-600">{{ result.service?.nama || draft?.service_name }}</div>
-        <div class="text-sm text-gray-600">{{ formatDate(result.visit_date || draft?.visit_date || '') }} - {{ sesiLabel(result.sesi || draft?.sesi || '') }}</div>
+        <div class="text-sm text-gray-600">{{ formatDate(result.visit_date || draft?.visit_date || '') }}</div>
+        <div class="text-sm text-gray-600">{{ sesiLabel(result.sesi || draft?.sesi || '') }}</div>
         <div class="text-sm text-gray-600">Status: {{ result.status }}</div>
       </div>
 
@@ -85,30 +86,18 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import type { PatientDetail } from '@/types/patient'
+import type { CreateVisitPayload, CreateVisitResponse } from '@/types/visit'
+import { visitService } from '@/services/visitService'
+import { visitSessionLabel } from '@/utils/visitSession'
 
-interface VisitDraft {
-  patient_id: string
-  service_id: number
+interface VisitDraft extends CreateVisitPayload {
   service_name: string
-  visit_date: string
-  sesi: string
-  keluhan?: string
-}
-
-interface VisitResult {
-  id: string
-  queue_number: number | string
-  service?: { id?: number; nama?: string }
-  visit_date?: string
-  sesi?: string
-  status?: string
 }
 
 const router = useRouter()
-const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 const patient = ref<PatientDetail | null>(null)
 const draft = ref<VisitDraft | null>(null)
-const result = ref<VisitResult | null>(null)
+const result = ref<CreateVisitResponse | null>(null)
 const submitError = ref('')
 const isSubmitting = ref(false)
 
@@ -127,11 +116,7 @@ function genderLabel(value: string): string {
   return '-'
 }
 
-function sesiLabel(value: string): string {
-  if (value === 'pagi_siang') return 'Pagi / Siang'
-  if (value === 'sore_malam') return 'Sore / Malam'
-  return value
-}
+const sesiLabel = visitSessionLabel
 
 onMounted(() => {
   try {
@@ -151,28 +136,19 @@ async function submitVisit() {
   isSubmitting.value = true
   submitError.value = ''
   try {
-    const res = await fetch(`${base}/visits`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-      },
-      body: JSON.stringify({
-        patient_id: draft.value.patient_id,
-        service_id: draft.value.service_id,
-        visit_date: draft.value.visit_date,
-        sesi: draft.value.sesi,
-        keluhan: draft.value.keluhan || undefined,
-      }),
-    })
-    if (!res.ok) {
-      let message = 'Gagal membuat antrean'
-      const error = (await res.json().catch(() => null)) as { code?: string; message?: string } | null
-      if (error?.code === 'VISIT_DUPLICATE') message = 'Sudah terdaftar layanan ini hari ini'
-      else if (error?.message) message = error.message
-      throw new Error(message)
+    const activePatientIds = await visitService.getActivePatientIds()
+    if (activePatientIds.includes(draft.value.patient_id)) {
+      submitError.value =
+        'Pasien ini sedang memiliki antrean aktif. Pilih pasien lain atau tunggu antreannya selesai/dibatalkan.'
+      return
     }
-    const data = (await res.json()) as VisitResult
+    const data = await visitService.createVisit({
+      patient_id: draft.value.patient_id,
+      service_id: draft.value.service_id,
+      visit_date: draft.value.visit_date,
+      sesi: draft.value.sesi,
+      keluhan: draft.value.keluhan,
+    })
     result.value = data
     localStorage.setItem('regResult', JSON.stringify(data))
   } catch (e: unknown) {

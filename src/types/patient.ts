@@ -13,6 +13,16 @@ export interface PatientDetail extends PatientSummary {
   alamat?: string | null
 }
 
+export interface CreatePatientPayload {
+  nama_lengkap: string
+  tanggal_lahir: string
+  jenis_kelamin: 'L' | 'P'
+  nik?: string
+  nama_penanggung_jawab?: string
+  nomor_wa?: string
+  alamat?: string
+}
+
 export interface PatientListResponse {
   items: PatientSummary[]
   total: number

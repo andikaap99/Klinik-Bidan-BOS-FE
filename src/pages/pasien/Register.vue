@@ -39,7 +39,7 @@
         <div class="bg-white rounded-3xl p-6 max-w-sm mx-4 shadow-xl text-center">
           <div class="text-[#B81D75] font-bold text-lg mb-2">{{ popupTitle }}</div>
           <p class="text-gray-600 text-sm">{{ popupMessage }}</p>
-          <BaseButton class="mt-4" @click="popupVisible = false; router.push('/pasien/login')">OK</BaseButton>
+          <BaseButton class="mt-4" @click="handlePopupOk">OK</BaseButton>
         </div>
       </div>
 
@@ -67,7 +67,12 @@ const form = reactive({ username: '', nama: '', whatsapp: '', password: '' })
 const popupVisible = ref(false)
 const popupTitle = ref('')
 const popupMessage = ref('')
+const redirectOnOk = ref(false)
 function showPopup(title: string, message: string) { popupTitle.value = title; popupMessage.value = message; popupVisible.value = true }
+function handlePopupOk() {
+  popupVisible.value = false
+  if (redirectOnOk.value) router.push('/pasien/login')
+}
 function onWhatsappKeydown(e: KeyboardEvent) { if (!/[0-9]/.test(e.key) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab'].includes(e.key)) e.preventDefault() }
 
 async function handleSubmit() {
@@ -76,9 +81,11 @@ async function handleSubmit() {
   if (form.password.length < 8 || form.password.length > 200) { showPopup('Gagal', 'Password minimal 8 dan maksimal 200 karakter.'); return }
   if (!/^\d+$/.test(form.whatsapp)) { showPopup('Gagal', 'Nomor WhatsApp hanya boleh angka.'); return }
   loading.value = true
+  redirectOnOk.value = false
   try {
     const payload: RegisterPayload = { ...form }
     await authService.register(payload)
+    redirectOnOk.value = true
     showPopup('Berhasil', 'Silahkan login dengan akun yang sudah anda buat')
     form.username = ''
     form.nama = ''

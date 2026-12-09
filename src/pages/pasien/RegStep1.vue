@@ -50,6 +50,19 @@
         <div v-if="mode === 'existing'" class="mt-4">
           <div class="text-xs font-semibold text-gray-500 mb-2">Pilih Pasien Terdaftar</div>
 
+          <div
+            v-if="patients.length && !hasAvailablePatient"
+            class="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+          >
+            <p>
+              Semua pasien terdaftar di akun Anda saat ini sedang memiliki antrean aktif. Silakan
+              daftarkan pasien baru terlebih dahulu jika ingin melakukan booking untuk pasien lain.
+            </p>
+            <BaseButton size="sm" class="mt-2" @click="setMode('new')">
+              Daftarkan Pasien Baru
+            </BaseButton>
+          </div>
+
           <div v-if="isLoadingPatients" class="space-y-2">
             <div v-for="n in 2" :key="n" class="h-16 bg-slate-100 rounded-2xl animate-pulse"></div>
           </div>
@@ -65,8 +78,9 @@
             <button
               v-for="p in patients"
               :key="p.id"
+              :disabled="isPatientActive(p.id)"
               @click="selectPatient(p)"
-              class="w-full text-left rounded-2xl border p-3"
+              class="w-full text-left rounded-2xl border p-3 disabled:cursor-not-allowed disabled:opacity-60"
               :class="
                 selectedPatientId === p.id ? 'border-[#B81D75] bg-pink-50/40' : 'border-slate-100'
               "
@@ -82,6 +96,9 @@
                 {{ formatDate(p.tanggal_lahir) }} · {{ genderLabel(p.jenis_kelamin) }}
               </div>
               <div class="text-xs text-gray-500">PJ: {{ p.nama_penanggung_jawab }}</div>
+              <div v-if="isPatientActive(p.id)" class="mt-1 text-xs font-semibold text-rose-600">
+                Sedang dalam antrean aktif
+              </div>
             </button>
           </div>
 
@@ -114,16 +131,18 @@
           <BaseButton
             block
             class="mt-4"
-            :disabled="!selectedPatient || isLoadingDetail"
+            :disabled="!hasAvailablePatient || !selectedPatient || isLoadingDetail"
             :loading="isLoadingDetail"
             @click="goToStep2"
           >
             {{
               isLoadingDetail
                 ? 'Memuat...'
-                : selectedPatient
-                  ? 'Lanjut'
-                  : 'Pilih Pasien Terlebih Dahulu'
+                : !hasAvailablePatient
+                  ? 'Semua Pasien Sedang Antre'
+                  : selectedPatient
+                    ? 'Lanjut'
+                    : 'Pilih Pasien Terlebih Dahulu'
             }}
           </BaseButton>
         </div>
@@ -147,6 +166,7 @@
             <input
               v-model="claimForm.tanggal_lahir"
               type="date"
+              :max="today"
               class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1"
             />
           </div>
@@ -158,10 +178,13 @@
 
         <form v-else class="mt-4 space-y-3" @submit.prevent="handleSubmit">
           <div>
-            <label class="text-xs text-gray-500">NIK <span class="text-red-500">*</span></label>
+            <label class="text-xs text-gray-500">NIK</label>
+            <p class="text-[11px] text-gray-400 mt-0.5">
+              Opsional untuk bayi. Jika diisi, harus 16 digit angka.
+            </p>
             <input
               v-model="form.nik"
-              placeholder="NIK"
+              placeholder="NIK (opsional untuk bayi)"
               class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1"
             />
           </div>
@@ -182,6 +205,7 @@
             <input
               v-model="form.birthDate"
               type="date"
+              :max="today"
               class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1"
             />
           </div>
@@ -204,9 +228,8 @@
             </BaseButton>
           </div>
           <div>
-            <label class="text-xs text-gray-500"
-              >Penanggung Jawab <span class="text-red-500">*</span></label
-            >
+            <label class="text-xs text-gray-500">Penanggung Jawab</label>
+            <p class="text-[11px] text-gray-400 mt-0.5">Opsional.</p>
             <input
               v-model="form.guardianName"
               placeholder="Penanggung Jawab"
@@ -214,7 +237,8 @@
             />
           </div>
           <div>
-            <label class="text-xs text-gray-500">No. WA <span class="text-red-500">*</span></label>
+            <label class="text-xs text-gray-500">No. WA</label>
+            <p class="text-[11px] text-gray-400 mt-0.5">Opsional.</p>
             <input
               v-model="form.phoneNumber"
               placeholder="No WA"
@@ -222,7 +246,8 @@
             />
           </div>
           <div>
-            <label class="text-xs text-gray-500">Alamat <span class="text-red-500">*</span></label>
+            <label class="text-xs text-gray-500">Alamat</label>
+            <p class="text-[11px] text-gray-400 mt-0.5">Opsional.</p>
             <textarea
               v-model="form.address"
               placeholder="Alamat"
@@ -247,28 +272,44 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import Popup from '@/components/Popup.vue'
-import type { PatientDetail, PatientListResponse, PatientSummary } from '@/types/patient'
+import { visitService } from '@/services/visitService'
+import type {
+  CreatePatientPayload,
+  PatientDetail,
+  PatientListResponse,
+  PatientSummary,
+} from '@/types/patient'
+import { todayISO } from '@/utils/date'
 
 const router = useRouter()
 const route = useRoute()
 const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 const token = () => localStorage.getItem('token') || ''
+const today = todayISO()
 
 type Mode = 'existing' | 'claim' | 'new'
 const mode = ref<Mode>('new')
 
 const patients = ref<PatientSummary[]>([])
+const activePatientIds = ref<string[]>([])
 const isLoadingPatients = ref(false)
 const patientsError = ref('')
 const selectedPatientId = ref('')
 const selectedPatient = ref<PatientDetail | null>(null)
 const isLoadingDetail = ref(false)
 const detailError = ref('')
+const hasAvailablePatient = computed(() =>
+  patients.value.some((patient) => !isPatientActive(patient.id)),
+)
+
+function isPatientActive(patientId: string): boolean {
+  return activePatientIds.value.includes(patientId)
+}
 
 const claimForm = reactive({ nik: '', tanggal_lahir: '' })
 const claimError = ref('')
@@ -281,6 +322,7 @@ const popupVisible = ref(false)
 const popupTitle = ref('')
 const popupMessage = ref('')
 const redirectOnClose = ref(false)
+const switchToClaimOnClose = ref(false)
 const form = reactive({
   nik: '',
   patientName: '',
@@ -326,13 +368,18 @@ async function loadPatients() {
   isLoadingPatients.value = true
   patientsError.value = ''
   try {
-    const res = await fetch(`${base}/patients?limit=20&offset=0`, {
-      headers: { Authorization: `Bearer ${token()}` },
-    })
+    const [res, activeIds] = await Promise.all([
+      fetch(`${base}/patients?limit=20&offset=0`, {
+        headers: { Authorization: `Bearer ${token()}` },
+      }),
+      visitService.getActivePatientIds().catch(() => [] as string[]),
+    ])
     if (!res.ok) throw new Error('LOAD_PATIENTS_FAILED')
     const data = (await res.json()) as PatientListResponse
     patients.value = data.items
+    activePatientIds.value = activeIds
     mode.value = data.items.length ? 'existing' : 'new'
+    await selectDefaultPatient()
   } catch {
     patientsError.value = 'Gagal memuat daftar pasien. Silakan coba lagi.'
     mode.value = 'new'
@@ -341,7 +388,21 @@ async function loadPatients() {
   }
 }
 
+async function selectDefaultPatient() {
+  const current = patients.value.find((patient) => patient.id === selectedPatientId.value)
+  if (current && !isPatientActive(current.id)) return
+
+  const available = patients.value.filter((patient) => !isPatientActive(patient.id))
+  const previousId = localStorage.getItem('regPatientId') || ''
+  const preferred = available.find((patient) => patient.id === previousId) ?? available[0]
+
+  selectedPatientId.value = ''
+  selectedPatient.value = null
+  if (preferred) await selectPatient(preferred)
+}
+
 async function selectPatient(patient: PatientSummary) {
+  if (isPatientActive(patient.id)) return
   selectedPatientId.value = patient.id
   selectedPatient.value = null
   detailError.value = ''
@@ -363,7 +424,7 @@ async function selectPatient(patient: PatientSummary) {
 }
 
 function goToStep2() {
-  if (!selectedPatient.value) return
+  if (!selectedPatient.value || isPatientActive(selectedPatient.value.id)) return
   router.push('/pasien/reg-step2')
 }
 
@@ -400,22 +461,51 @@ async function handleClaim() {
 }
 
 async function handleSubmit() {
+  const nama = form.patientName.trim()
+  const nik = form.nik.trim()
+  const penanggung = form.guardianName.trim()
+  const wa = form.phoneNumber.trim()
+  const alamat = form.address.trim()
+
+  if (!nama) return showFallback('Nama lengkap wajib diisi.')
+  if (!form.birthDate) return showFallback('Tanggal lahir wajib diisi.')
+  if (nik && !/^\d{16}$/.test(nik)) return showFallback('NIK harus 16 digit angka.')
+
   isSavingPatient.value = true
+  redirectOnClose.value = false
+  switchToClaimOnClose.value = false
   try {
+    const payload: CreatePatientPayload = {
+      nama_lengkap: nama,
+      tanggal_lahir: form.birthDate,
+      jenis_kelamin: form.gender === 'female' ? 'P' : 'L',
+      ...(nik ? { nik } : {}),
+      ...(penanggung ? { nama_penanggung_jawab: penanggung } : {}),
+      ...(wa ? { nomor_wa: wa } : {}),
+      ...(alamat ? { alamat } : {}),
+    }
     const res = await fetch(`${base}/patients`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-      body: JSON.stringify({
-        nik: form.nik,
-        nama_lengkap: form.patientName,
-        tanggal_lahir: form.birthDate,
-        jenis_kelamin: form.gender === 'female' ? 'P' : 'L',
-        nama_penanggung_jawab: form.guardianName,
-        nomor_wa: form.phoneNumber,
-        alamat: form.address,
-      }),
+      body: JSON.stringify(payload),
     })
-    if (!res.ok) throw new Error('Gagal menyimpan data pasien')
+    if (!res.ok) {
+      const error = (await res.json().catch(() => null)) as {
+        code?: string
+        message?: string
+      } | null
+      if (error?.code === 'PATIENT_EXISTS') {
+        if (nik) {
+          claimForm.nik = nik
+          claimForm.tanggal_lahir = form.birthDate
+          switchToClaimOnClose.value = true
+        }
+        showFallback(error.message || 'Data sudah terdaftar. Silakan klaim data lama Anda.')
+        return
+      }
+      showFallback(error?.message || 'Gagal menyimpan data pasien')
+      return
+    }
     const data = (await res.json()) as PatientDetail
     savePatient(data)
     localStorage.setItem(
@@ -434,19 +524,30 @@ async function handleSubmit() {
     popupMessage.value = 'Data pasien berhasil disimpan'
     redirectOnClose.value = true
     popupVisible.value = true
-  } catch (e: unknown) {
-    popupTitle.value = 'Gagal'
-    popupMessage.value = (e as { message?: string })?.message || 'Terjadi kesalahan'
-    redirectOnClose.value = false
-    popupVisible.value = true
+  } catch {
+    showFallback('Gagal menyimpan data pasien. Periksa koneksi lalu coba lagi.')
   } finally {
     isSavingPatient.value = false
   }
 }
 
+function showFallback(message: string) {
+  popupTitle.value = 'Gagal'
+  popupMessage.value = message
+  redirectOnClose.value = false
+  popupVisible.value = true
+}
+
 function handlePopupClose() {
   popupVisible.value = false
-  if (redirectOnClose.value) router.push('/pasien/reg-step2')
+  if (redirectOnClose.value) {
+    router.push('/pasien/reg-step2')
+    return
+  }
+  if (switchToClaimOnClose.value) {
+    switchToClaimOnClose.value = false
+    setMode('claim')
+  }
 }
 
 function applyCached() {
