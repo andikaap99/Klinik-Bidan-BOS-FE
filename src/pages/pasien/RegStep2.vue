@@ -17,7 +17,28 @@
         <form class="space-y-3" @submit.prevent="handleSubmit">
           <div>
             <label class="text-xs text-gray-500">Tanggal Kunjungan <span class="text-red-500">*</span></label>
-            <input v-model="form.visitDate" type="date" class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1" />
+            <input v-model="form.visitDate" type="date" :min="today" required class="w-full bg-blue-50/50 rounded-xl px-3 py-3 mt-1" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500">Sesi Kunjungan <span class="text-red-500">*</span></label>
+            <div class="grid grid-cols-2 gap-2 mt-1">
+              <label
+                v-for="s in VISIT_SESSIONS"
+                :key="s.value"
+                class="cursor-pointer rounded-xl border px-3 py-2.5 transition-colors"
+                :class="
+                  form.sesi === s.value
+                    ? 'border-[#AD1457] bg-pink-50 text-[#AD1457]'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-pink-200'
+                "
+              >
+                <input v-model="form.sesi" type="radio" name="sesi" :value="s.value" class="sr-only" />
+                <span class="block text-sm font-semibold">{{ s.label }}</span>
+                <span class="block text-[11px] mt-0.5" :class="form.sesi === s.value ? 'text-[#AD1457]/80' : 'text-slate-500'">
+                  {{ s.time }}
+                </span>
+              </label>
+            </div>
           </div>
           <div>
             <label class="text-xs text-gray-500">Layanan <span class="text-red-500">*</span></label>
@@ -34,7 +55,7 @@
               rows="3"
             ></textarea>
           </div>
-          <BaseButton type="submit" block>Lanjut</BaseButton>
+          <BaseButton type="submit" block :disabled="!form.sesi">Lanjut</BaseButton>
         </form>
       </div>
     </div>
@@ -47,8 +68,12 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/BaseButton.vue'
 import TopHeader from '@/components/TopHeader.vue'
 import type { PatientDetail } from '@/types/patient'
+import type { VisitSession } from '@/types/visit'
+import { VISIT_SESSIONS } from '@/utils/visitSession'
+import { todayISO } from '@/utils/date'
 
 const router = useRouter()
+const today = todayISO()
 const patient = ref<PatientDetail | null>(null)
 const services = ['Ibu Hamil', 'Ibu Bersalin', 'Imunisasi', 'KB', 'Berobat', 'Pijat Bayi', 'USG', 'Promil']
 const serviceMap: Record<string, number> = {
@@ -61,9 +86,15 @@ const serviceMap: Record<string, number> = {
   USG: 7,
   Promil: 8,
 }
-const form = reactive({
-  visitDate: new Date().toISOString().split('T')[0],
+const form = reactive<{
+  visitDate: string
+  selectedService: string
+  sesi: VisitSession | ''
+  complaint: string
+}>({
+  visitDate: todayISO(),
   selectedService: 'Ibu Hamil',
+  sesi: '',
   complaint: '',
 })
 
@@ -87,6 +118,7 @@ function handleSubmit() {
     router.replace('/pasien/reg-step1')
     return
   }
+  if (!form.sesi) return
   localStorage.setItem(
     'regVisitDraft',
     JSON.stringify({
@@ -94,7 +126,7 @@ function handleSubmit() {
       service_id: serviceMap[form.selectedService] || 1,
       service_name: form.selectedService,
       visit_date: form.visitDate,
-      sesi: 'pagi_siang',
+      sesi: form.sesi,
       keluhan: form.complaint || undefined,
     }),
   )

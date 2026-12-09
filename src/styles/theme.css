@@ -1,0 +1,51 @@
+@theme {
+  /* Brand & surface */
+  --color-brand: #14234b;
+  --color-brand-strong: #0d1730;
+  --color-accent: #b81d75;
+  --color-page: #f7f8fc;
+  --color-surface: #ffffff;
+  --color-line: #e5e8f0;
+  --color-ink: #14234b;
+  --color-ink-muted: #64748b;
+
+  /* Status kunjungan */
+  --color-status-antre-soft: #fff6e8;
+  --color-status-antre-text: #a16207;
+  --color-status-antre-line: #f5dfb8;
+
+  --color-status-diperiksa-soft: #f8edf0;
+  --color-status-diperiksa-text: #6b1d2f;
+  --color-status-diperiksa-line: #efd6de;
+
+  --color-status-selesai-soft: #edf7f1;
+  --color-status-selesai-text: #1f7a4d;
+  --color-status-selesai-line: #cfe9db;
+
+  --color-status-batal-soft: #f5f6f8;
+  --color-status-batal-text: #64748b;
+  --color-status-batal-line: #e2e8f0;
+}
+
+@utility field-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+@utility field-control {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-page);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 150ms;
+
+  &:focus {
+    border-color: var(--color-brand);
+  }
+}

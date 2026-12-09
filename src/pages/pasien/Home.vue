@@ -37,19 +37,47 @@
       </div>
 
       <div v-if="isLoggedIn && hasActiveQueue" class="mt-5">
-        <QueueCard
-          :visit-id="activeVisit?.id ?? ''"
-          :queue-number="activeVisit?.queue_number ?? 0"
-          :service-name="activeVisit?.service?.nama"
-          :sesi="activeVisit?.sesi ?? ''"
-          :status="activeVisit?.status ?? 'antre'"
-          :patient-name="activeVisit?.patient?.nama_lengkap"
-          :no-rm="activeVisit?.patient?.no_rm"
-          :antrean-di-depan="estimation?.antrean_di_depan ?? 0"
-          :estimasi-menit="estimation?.estimasi_menit ?? 0"
-          :perkiraan-dipanggil="estimation?.perkiraan_dipanggil ?? ''"
-          @cancel="handleCancel"
-        />
+        <div v-if="isCarousel" class="mb-2 flex items-center justify-between px-1 text-xs">
+          <span class="font-semibold text-[#B81D75]">
+            {{ currentSlide + 1 }} dari {{ activeVisits.length }} Antrean
+          </span>
+          <span class="text-slate-500">Geser untuk antrean lainnya</span>
+        </div>
+        <div
+          ref="carouselRef"
+          class="flex overflow-x-auto"
+          :class="isCarousel ? 'gap-3 snap-x snap-mandatory scrollbar-none pb-1' : ''"
+          @scroll.passive="onCarouselScroll"
+        >
+          <div
+            v-for="visit in activeVisits"
+            :key="visit.id"
+            :class="isCarousel ? 'w-[88%] shrink-0 snap-start' : 'w-full'"
+          >
+            <QueueCard
+              :visit-id="visit.id"
+              :queue-number="visit.queue_number"
+              :service-name="visit.service.nama"
+              :visit-date="visit.visit_date"
+              :sesi="visit.sesi"
+              :status="visit.status"
+              :patient-name="visit.patient.nama_lengkap"
+              :no-rm="visit.patient.no_rm"
+              :antrean-di-depan="estimationFor(visit.id)?.antrean_di_depan ?? 0"
+              :estimasi-menit="estimationFor(visit.id)?.estimasi_menit ?? 0"
+              :perkiraan-dipanggil="estimationFor(visit.id)?.perkiraan_dipanggil ?? ''"
+              @cancel="handleCancel"
+            />
+          </div>
+        </div>
+        <div v-if="isCarousel" class="mt-3 flex justify-center gap-1.5">
+          <span
+            v-for="(visit, index) in activeVisits"
+            :key="visit.id"
+            class="h-1.5 rounded-full transition-all"
+            :class="index === currentSlide ? 'w-4 bg-[#B81D75]' : 'w-1.5 bg-pink-200'"
+          />
+        </div>
       </div>
 
       <div class="mt-6">
@@ -80,15 +108,6 @@
       </div>
     </div>
 
-    <div v-if="showBlocked" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div class="bg-white rounded-2xl p-5 max-w-sm mx-4 shadow-xl text-center">
-        <p class="text-slate-800 font-semibold mb-3">
-          Anda masih memiliki antrian aktif. Tunggu hingga diperiksa atau batalkan kunjungan
-          terlebih dahulu.
-        </p>
-        <BaseButton @click="showBlocked = false">OK</BaseButton>
-      </div>
-    </div>
     <BottomNav />
   </div>
 </template>
@@ -101,7 +120,8 @@ import BaseButton from '@/components/BaseButton.vue'
 import BottomNav from '@/components/BottomNav.vue'
 import QueueCard from '@/components/QueueCard.vue'
 import TopHeader from '@/components/TopHeader.vue'
-import type { VisitApiSummary } from '@/types/visit'
+import type { VisitApiSummary, VisitEstimation } from '@/types/visit'
+import { visitService } from '@/services/visitService'
 import {
   Heart,
   Baby,
@@ -126,76 +146,60 @@ const greeting = computed(() => {
   if (h < 18) return 'Sore'
   return 'Malam'
 })
-const hasActiveQueue = ref(false)
-interface QueueEstimation {
-  antrean_di_depan: number
-  estimasi_menit: number
-  perkiraan_dipanggil: string
-}
-const activeVisit = ref<VisitApiSummary | null>(null)
-const showBlocked = ref(false)
-const estimation = ref<QueueEstimation | null>(null)
+const activeVisits = ref<VisitApiSummary[]>([])
+const estimations = ref<Record<string, VisitEstimation>>({})
+const carouselRef = ref<HTMLElement | null>(null)
+const currentSlide = ref(0)
+const hasActiveQueue = computed(() => activeVisits.value.length > 0)
+const isCarousel = computed(() => activeVisits.value.length > 1)
+
 onMounted(async () => {
   const token = localStorage.getItem('token')
   if (!token) return
-  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/visits?status=antre`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (res.ok) {
-    const data = (await res.json()) as { items: VisitApiSummary[] }
-    const lastVisit = data.items[data.items.length - 1]
-    if (lastVisit) {
-      hasActiveQueue.value = true
-      activeVisit.value = lastVisit
-    }
-  }
-  if (activeVisit.value?.id) {
-    const eres = await fetch(
-      `${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/estimation?visit_id=${activeVisit.value.id}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    )
-    if (eres.ok) estimation.value = (await eres.json()) as QueueEstimation
-  }
-})
-const activeQueue = ref({
-  queueNumber: 'B-014',
-  currentCalled: 'B-012',
-  remainingCount: 2,
-  estimatedTime: '± 15 Mnt',
+  const { visits, estimations: fetchedEstimations } = await visitService
+    .getActiveVisitsWithEstimations()
+    .catch(() => ({
+      visits: [] as VisitApiSummary[],
+      estimations: {} as Record<string, VisitEstimation>,
+    }))
+  activeVisits.value = visits
+  estimations.value = fetchedEstimations
 })
 
-function login() {
-  localStorage.setItem('user', JSON.stringify({ nama_lengkap: userName.value }))
-  isLoggedIn.value = true
+function estimationFor(id: string): VisitEstimation | null {
+  return estimations.value[id] ?? null
 }
-function logout() {
-  localStorage.removeItem('token')
-  localStorage.removeItem('user')
-  localStorage.removeItem('hasActiveQueue')
-  isLoggedIn.value = false
-  hasActiveQueue.value = false
-  userName.value = 'Bunda Sarah'
-}
-function takeQueue() {
-  hasActiveQueue.value = true
+
+function onCarouselScroll() {
+  const el = carouselRef.value
+  if (!el) return
+  const left = el.getBoundingClientRect().left
+  let nearest = 0
+  let min = Infinity
+  Array.from(el.children).forEach((child, index) => {
+    const distance = Math.abs(child.getBoundingClientRect().left - left)
+    if (distance < min) {
+      min = distance
+      nearest = index
+    }
+  })
+  currentSlide.value = nearest
 }
 async function handleCancel(id: string) {
-  const token = localStorage.getItem('token')
-  if (!token) return
-  const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-  await fetch(`${base}/visits/${id}/cancel`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  hasActiveQueue.value = false
-  activeVisit.value = null
-  estimation.value = null
+  try {
+    await visitService.cancelVisit(id)
+    activeVisits.value = activeVisits.value.filter((visit) => visit.id !== id)
+    const remaining = { ...estimations.value }
+    delete remaining[id]
+    estimations.value = remaining
+    if (currentSlide.value > activeVisits.value.length - 1) {
+      currentSlide.value = Math.max(0, activeVisits.value.length - 1)
+    }
+  } catch {
+    // keep the card visible so the patient can retry
+  }
 }
 function goToRegistration() {
-  if (hasActiveQueue.value) {
-    showBlocked.value = true
-    return
-  }
   localStorage.removeItem('selectedService')
   router.push('/pasien/reg-step1')
 }

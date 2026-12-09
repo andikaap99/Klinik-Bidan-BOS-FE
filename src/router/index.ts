@@ -14,6 +14,9 @@ import ChangePasswordView from '../pages/pasien/ChangePasswordView.vue'
 import BidanLogin from '../pages/bidan/BidanLoginView.vue'
 import BidanDashboard from '../pages/bidan/BidanDashboardView.vue'
 import PasienAntrean from '../pages/bidan/PasienAntreanView.vue'
+import RiwayatKunjunganBidan from '../pages/bidan/RiwayatKunjunganView.vue'
+import RiwayatDetailBidan from '../pages/bidan/RiwayatDetailView.vue'
+import ProfilBidan from '../pages/bidan/ProfilView.vue'
 import DetailKunjungan from '../pages/bidan/DetailKunjunganView.vue'
 import BidanLayout from '../components/BidanLayout.vue'
 
@@ -37,8 +40,11 @@ const router = createRouter({
     { path: '/bidan/login', name: 'bidan-login', component: BidanLogin, alias: '/login' },
 { path: '/bidan', component: BidanLayout, redirect: '/bidan/dashboard', meta: { requiresAuth: true }, children: [
   { path: 'dashboard', name: 'bidan-dashboard', component: BidanDashboard },
+  { path: 'profil', name: 'bidan-profil', component: ProfilBidan },
   { path: 'antrean', name: 'bidan-antrean', component: PasienAntrean },
-  { path: 'antrean/:noRm', name: 'bidan-antrean-detail', component: DetailKunjungan },
+  { path: 'riwayat', name: 'bidan-riwayat', component: RiwayatKunjunganBidan },
+  { path: 'riwayat/:visitId', name: 'bidan-riwayat-detail', component: RiwayatDetailBidan },
+  { path: 'antrean/:visitId', name: 'bidan-antrean-detail', component: DetailKunjungan },
   { path: 'rekam-medis', name: 'bidan-rekam-medis', component: { template: '<div>Rekam Medis</div>' } },
 ] },
   ],

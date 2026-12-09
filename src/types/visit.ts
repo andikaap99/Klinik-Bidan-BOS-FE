@@ -1,62 +1,6 @@
-export interface VitalSigns {
-  tekananDarah: string
-  beratBadan: string
-  tinggiBadan: string
-  lingkarLengan: string
-  tinggiFundusUteri: string
-  djjUsiaGestasi: string
-}
+export type VisitSession = 'pagi_siang' | 'sore_malam'
 
-export interface Medication {
-  name: string
-  sub: string
-  dose: string
-  qty: string
-  rule: string
-  badge: string
-  note: string
-}
-
-export interface VisitSummary {
-  id: string
-  patient_id: string
-  no_rm: string
-  patient_name: string
-  visit_date: string
-  visit_time: string
-  service_name: string
-  status: 'sedang_diperiksa' | 'dalam_antrean' | 'selesai'
-  nik?: string
-  tglLahir?: string
-  jk?: string
-  penanggung?: string
-  hp?: string
-  alamat?: string
-  keluhan?: string
-  diagnosa?: string
-  vitals?: VitalSigns
-  meds?: Medication[]
-  pesanPasien?: string
-}
-
-export interface VisitListParams {
-  patient_id?: string
-  status?: 'sedang_diperiksa' | 'dalam_antrean' | 'selesai'
-  visit_date?: string
-  date_from?: string
-  date_to?: string
-  limit?: number
-  offset?: number
-}
-
-export interface VisitListResponse {
-  items: VisitSummary[]
-  total: number
-  limit: number
-  offset: number
-}
-
-export type VisitStatus = 'antre' | 'dipanggil' | 'diperiksa' | 'selesai' | 'batal'
+export type VisitStatus = 'antre' | 'diperiksa' | 'selesai' | 'batal'
 
 export interface VisitPatient {
   id: string
@@ -74,14 +18,102 @@ export interface VisitApiSummary {
   patient: VisitPatient
   service: VisitServiceInfo
   visit_date: string
-  sesi: string
+  sesi: VisitSession
   queue_number: number
   status: VisitStatus
 }
 
-export interface VisitDetail extends VisitApiSummary {
+export interface VisitDetailResponse {
+  id: string
   keluhan?: string | null
+  patient: VisitPatient
+  queue_number: number
   registered_at: string
-  started_at: string | null
-  finished_at: string | null
+  service: VisitServiceInfo
+  sesi: VisitSession
+  status: VisitStatus
+  visit_date: string
+  started_at?: string | null
+  finished_at?: string | null
+}
+
+export type VisitDetail = VisitDetailResponse
+
+export interface CreateVisitPayload {
+  patient_id: string
+  service_id: number
+  visit_date: string
+  sesi: VisitSession
+  keluhan?: string
+}
+
+export interface CreateVisitResponse {
+  id: string
+  patient_id: string
+  service: VisitServiceInfo
+  visit_date: string
+  sesi: VisitSession
+  queue_number: number
+  status: VisitStatus
+}
+
+export interface VisitListParams {
+  patient_id?: string
+  status?: VisitStatus
+  visit_date?: string
+  date_from?: string
+  date_to?: string
+  limit?: number
+  offset?: number
+}
+
+export interface VisitListResponse {
+  items: VisitApiSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface VisitEstimationResponse {
+  antrean_di_depan: number
+  estimasi_menit: number
+  perkiraan_dipanggil: string
+  queue_number: number
+  sesi: VisitSession
+  status: VisitStatus
+  visit_id: string
+}
+
+export type VisitEstimation = VisitEstimationResponse
+
+/** Kontrak 6.7 — GET /queue */
+export type QueueSession = VisitSession
+
+export interface ActiveQueueParams {
+  visit_date?: string
+  sesi?: QueueSession
+}
+
+export interface ActiveQueueItem {
+  visit_id: string
+  queue_number: number
+  patient: VisitPatient
+  service: VisitServiceInfo
+  status: VisitStatus
+  keluhan: string | null
+  estimasi_menit: number
+}
+
+export interface ActiveExaminingItem {
+  visit_id: string
+  queue_number: number
+  patient: VisitPatient
+  service: VisitServiceInfo
+}
+
+export interface ActiveQueueResponse {
+  visit_date: string
+  sesi: QueueSession
+  sedang_diperiksa: ActiveExaminingItem | null
+  items: ActiveQueueItem[]
 }

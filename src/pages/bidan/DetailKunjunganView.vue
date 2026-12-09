@@ -1,227 +1,740 @@
 <template>
-  <div v-if="patient" class="space-y-6">
-    <div class="flex items-start justify-between mb-6">
+  <div v-if="isLoadingVisit" class="text-center py-10 text-xs text-ink-muted">
+    Memuat data kunjungan...
+  </div>
+
+  <div v-else-if="visit" class="space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-bold text-[#14234B]">{{ title }}</h1>
-        <p class="text-xs text-slate-500 flex items-center gap-2">
-          <router-link to="/bidan/antrean" class="text-xs font-medium text-slate-500 hover:text-[#14234B] inline-flex items-center gap-1">
-            <ArrowLeft class="w-3.5 h-3.5" /> Kembali ke Daftar Antrean
-          </router-link>
-          · Data lengkap pemeriksaan pasien
-        </p>
+        <router-link
+          to="/bidan/antrean"
+          class="text-xs font-medium text-ink-muted hover:text-ink inline-flex items-center gap-1"
+        >
+          <ArrowLeft class="w-3.5 h-3.5" /> Kembali ke Daftar Antrean
+        </router-link>
+        <h1 class="text-xl font-bold text-ink mt-2">{{ visit.patient.nama_lengkap }}</h1>
+        <p class="text-xs text-ink-muted mt-1">Detail kunjungan dan rekam medis pasien.</p>
       </div>
-      <span class="bg-rose-100/80 text-[#6B1D2F] text-xs font-semibold px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#6B1D2F]"></span> Hari ini, 24 Okt 2024
-      </span>
-    </div>
-
-    <!-- Data Pasien -->
-    <div class="bg-white rounded-xl border border-slate-200/80 p-6 mb-5">
-      <div class="flex items-center gap-2 mb-4">
-        <User class="w-4 h-4 text-blue-600" />
-        <h2 class="text-sm font-bold text-[#14234B]">Data Pasien</h2>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div v-for="item in patientData" :key="item.label" class="bg-[#F4F7FC] rounded-lg p-3">
-          <p class="text-[10px] font-normal uppercase tracking-wider text-slate-400 mb-1">{{ item.label }}</p>
-          <div class="flex items-center gap-1.5">
-            <component :is="item.icon" class="w-3.5 h-3.5 text-slate-400" />
-            <p class="text-xs font-normal text-[#14234B]">{{ item.value }}</p>
-          </div>
-        </div>
+      <div class="flex items-center gap-2">
+        <span
+          class="text-xs font-semibold px-2.5 py-1 rounded-md border"
+          :class="visitStatusStyle(visit.status).badge"
+        >
+          {{ visitStatusStyle(visit.status).label }}
+        </span>
+        <span class="text-xs text-ink-muted tabular-nums">{{ formatDate(visit.visit_date) }}</span>
       </div>
     </div>
 
-    <!-- Kunjungan -->
-    <div class="bg-white rounded-xl border border-slate-200/80 p-6 mb-5">
-      <div class="flex items-center gap-2 mb-4">
-        <Calendar class="w-4 h-4 text-blue-600" />
-        <h2 class="text-sm font-bold text-[#14234B]">Kunjungan</h2>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div v-for="item in visitData" :key="item.label" class="bg-[#F4F7FC] rounded-lg p-3.5">
-          <p class="text-[10px] font-normal uppercase tracking-wider text-slate-400 mb-1">{{ item.label }}</p>
-          <div class="flex items-center gap-1.5">
-            <component :is="item.icon" class="w-3.5 h-3.5" :class="item.color" />
-            <p class="text-xs font-normal" :class="item.color">{{ item.value }}</p>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <section class="bg-surface rounded-2xl border border-line p-5">
+        <h2 class="text-sm font-bold text-ink mb-3">Data Pasien</h2>
+        <dl class="space-y-2 text-xs">
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">No. Rekam Medis</dt>
+            <dd class="font-semibold text-ink tabular-nums">{{ visit.patient.no_rm }}</dd>
           </div>
-        </div>
-      </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Nama Lengkap</dt>
+            <dd class="font-semibold text-ink text-right">{{ visit.patient.nama_lengkap }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Keluhan Awal</dt>
+            <dd class="font-medium text-ink text-right">{{ visit.keluhan || '-' }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Waktu Pendaftaran</dt>
+            <dd class="font-medium text-ink text-right">{{ formatDateTime(visit.registered_at) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="bg-surface rounded-2xl border border-line p-5">
+        <h2 class="text-sm font-bold text-ink mb-3">Kunjungan</h2>
+        <dl class="space-y-2 text-xs">
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Tanggal Kunjungan</dt>
+            <dd class="font-semibold text-ink text-right">{{ formatDate(visit.visit_date) }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Sesi & Jam Praktik</dt>
+            <dd class="font-medium text-ink text-right">{{ visitSessionLabel(visit.sesi) }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Pilihan Layanan</dt>
+            <dd class="font-medium text-ink text-right">{{ visit.service.nama }}</dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Mulai Pemeriksaan</dt>
+            <dd class="font-medium text-ink text-right">
+              {{ visit.started_at ? formatDateTime(visit.started_at) : 'Belum dimulai' }}
+            </dd>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-ink-muted">Selesai Pemeriksaan</dt>
+            <dd class="font-medium text-ink text-right">
+              {{ visit.finished_at ? formatDateTime(visit.finished_at) : '-' }}
+            </dd>
+          </div>
+        </dl>
+      </section>
     </div>
 
-    <!-- Pemeriksaan -->
-    <div class="bg-white rounded-xl border border-slate-200/80 p-6 mb-5">
-      <div class="flex items-center gap-2 mb-5">
-        <ClipboardList class="w-4 h-4 text-blue-600" />
-        <h2 class="text-sm font-bold text-[#14234B]">Pemeriksaan</h2>
+    <section class="bg-surface rounded-2xl border border-line p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-bold text-ink">Hasil Pemeriksaan & Rekam Medis (SOAP)</h2>
+          <p class="text-xs text-ink-muted mt-0.5">
+            Subjective, objective, assessment, dan plan pemeriksaan kebidanan.
+          </p>
+        </div>
+        <span v-if="medicalRecord?.created_at" class="text-[11px] text-ink-muted">
+          Tercatat {{ formatDateTime(medicalRecord.created_at) }}
+        </span>
       </div>
 
-      <!-- Keluhan Utama -->
-      <div>
-        <div class="flex items-center gap-2 mb-2">
-          <MessageSquare class="w-3.5 h-3.5 text-[#6B1D2F]" />
-          <p class="text-xs font-normal text-[#14234B]">Keluhan Utama</p>
-        </div>
-        <div class="bg-rose-50/70 border border-rose-100 rounded-lg p-3.5 text-xs text-slate-700 leading-relaxed">
-          "Pasien mengeluh mual muntah sejak 2 minggu terakhir, nafsu makan menurun."
-        </div>
+      <div v-if="isLoadingRecord" class="text-xs text-ink-muted">Memuat rekam medis...</div>
+
+      <div v-else-if="recordError" class="text-xs text-ink-muted">
+        {{ recordError }}
+        <button type="button" class="font-semibold text-brand hover:underline ml-1" @click="loadMedicalRecord">
+          Coba lagi
+        </button>
       </div>
 
-      <!-- Catatan Khusus & Tanda Vital -->
-      <div class="mt-5">
-        <div class="flex justify-between items-center mb-2.5">
-          <div class="flex items-center gap-2">
-            <Activity class="w-3.5 h-3.5 text-blue-600" />
-            <p class="text-xs font-normal text-[#14234B]">Catatan Khusus Layanan & Tanda Vital</p>
+      <div v-else-if="medicalRecord" class="space-y-5">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            Subjective
+          </p>
+          <p class="text-sm text-ink mt-1 whitespace-pre-line">
+            {{ medicalRecord.subjective || '-' }}
+          </p>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            Objective
+          </p>
+          <div
+            v-if="objectiveEntries.length"
+            class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2"
+          >
+            <div v-for="[key, value] in objectiveEntries" :key="key" class="bg-page rounded-lg p-3">
+              <p class="text-[10px] uppercase tracking-wider text-ink-muted">{{ key }}</p>
+              <p class="text-sm font-medium text-ink mt-0.5">{{ formatValue(value) }}</p>
+            </div>
           </div>
-          <span class="text-[11px] text-slate-400">Pemeriksaan Fisik Kebidanan</span>
+          <p v-else class="text-sm text-ink-muted mt-1">-</p>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          <div v-for="v in vitals" :key="v.label" class="bg-[#F4F7FC] rounded-lg p-3">
-            <p class="text-[10px] font-normal uppercase tracking-wider text-slate-400 mb-1">{{ v.label }}</p>
-            <p class="text-xs font-normal" :class="v.color || 'text-[#14234B]'">{{ v.value }}</p>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            Assessment
+          </p>
+          <p class="text-sm text-ink mt-1 whitespace-pre-line">
+            {{ medicalRecord.assessment || '-' }}
+          </p>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Plan</p>
+          <p class="text-sm text-ink mt-1 whitespace-pre-line">{{ medicalRecord.plan || '-' }}</p>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            Detail Layanan
+          </p>
+          <div
+            v-if="serviceDetailEntries.length"
+            class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2"
+          >
+            <div
+              v-for="[key, value] in serviceDetailEntries"
+              :key="key"
+              class="bg-page rounded-lg p-3"
+            >
+              <p class="text-[10px] uppercase tracking-wider text-ink-muted">{{ key }}</p>
+              <p class="text-sm font-medium text-ink mt-0.5">{{ formatValue(value) }}</p>
+            </div>
           </div>
+          <p v-else class="text-sm text-ink-muted mt-1">-</p>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            Catatan untuk Pasien
+          </p>
+          <p class="text-sm text-ink mt-1 whitespace-pre-line">
+            {{ medicalRecord.patient_note || '-' }}
+          </p>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 text-xs border-t border-line pt-3">
+          <span class="text-ink-muted">Jadwal Kontrol Berikutnya</span>
+          <span class="font-semibold text-ink">{{ formatDate(medicalRecord.next_control_date) }}</span>
         </div>
       </div>
 
-      <!-- Diagnosa -->
-      <div class="mt-5">
-        <div class="flex items-center gap-2 mb-2">
-          <Stethoscope class="w-3.5 h-3.5 text-blue-600" />
-          <p class="text-xs font-normal text-[#14234B]">Diagnosa Asuhan (Assessment)</p>
+      <div v-else>
+        <div
+          v-if="visit.status === 'batal'"
+          class="rounded-xl border border-status-batal-line bg-status-batal-soft p-3 text-xs text-status-batal-text"
+        >
+          Kunjungan ini dibatalkan, sehingga rekam medis tidak dapat diisi.
         </div>
-        <div class="bg-[#F4F7FC] rounded-lg p-3.5 text-xs font-normal text-[#14234B]">
-          G1P0A0 Hamil 10-11 Minggu dengan Emesis Gravidarum Ringan
+
+        <template v-else>
+          <div
+            v-if="visit.status === 'antre'"
+            class="rounded-xl border border-status-antre-line bg-status-antre-soft p-3 text-xs text-status-antre-text mb-4"
+          >
+            <p>
+              Pasien masih berstatus antre. Panggil dan mulai pemeriksaan terlebih dahulu sebelum
+              mengisi rekam medis.
+            </p>
+            <button
+              type="button"
+              :disabled="isUpdatingStatus"
+              class="mt-2 bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              @click="startExamination"
+            >
+              {{ isUpdatingStatus ? 'Memproses...' : 'Mulai Pemeriksaan' }}
+            </button>
+          </div>
+
+          <form class="space-y-4" @submit.prevent="askSave">
+            <fieldset
+              :disabled="visit.status === 'antre'"
+              class="space-y-4"
+              :class="visit.status === 'antre' ? 'opacity-60' : ''"
+            >
+            <div>
+              <label class="field-label">Subjective</label>
+              <textarea
+                v-model="soapForm.subjective"
+                rows="3"
+                placeholder="Keluhan / anamnesis subjektif"
+                class="field-control mt-1"
+              ></textarea>
+            </div>
+
+            <div>
+              <p class="field-label mb-2">Objective — Tanda Vital</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="field-label">Tekanan Darah</label>
+                  <input
+                    v-model="objectiveForm.tekanan_darah"
+                    placeholder="110/70"
+                    class="field-control mt-1"
+                  />
+                </div>
+                <div>
+                  <label class="field-label">Berat Badan (kg)</label>
+                  <input
+                    v-model="objectiveForm.berat_badan"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="58"
+                    class="field-control mt-1"
+                  />
+                </div>
+                <div>
+                  <label class="field-label">DJJ (bpm)</label>
+                  <input
+                    v-model="objectiveForm.djj"
+                    type="number"
+                    min="0"
+                    placeholder="140"
+                    class="field-control mt-1"
+                  />
+                </div>
+              </div>
+              <div v-for="(row, index) in objectiveExtra" :key="index" class="flex gap-2 mt-2">
+                <input v-model="row.key" placeholder="Nama field" class="field-control" />
+                <input v-model="row.value" placeholder="Nilai" class="field-control" />
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-ink-muted hover:text-status-batal-text shrink-0 px-2"
+                  @click="objectiveExtra.splice(index, 1)"
+                >
+                  Hapus
+                </button>
+              </div>
+              <button
+                type="button"
+                class="text-xs font-semibold text-brand hover:underline mt-2"
+                @click="objectiveExtra.push({ key: '', value: '' })"
+              >
+                + Tambah tanda vital lain
+              </button>
+            </div>
+
+            <div>
+              <p class="field-label mb-2">Service Details</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="field-label">HPHT</label>
+                  <input v-model="serviceDetailsForm.hpht" type="date" class="field-control mt-1" />
+                </div>
+                <div>
+                  <label class="field-label">Usia Kehamilan (minggu)</label>
+                  <input
+                    v-model="serviceDetailsForm.usia_kehamilan_minggu"
+                    type="number"
+                    min="0"
+                    placeholder="12"
+                    class="field-control mt-1"
+                  />
+                </div>
+              </div>
+              <div v-for="(row, index) in serviceDetailsExtra" :key="index" class="flex gap-2 mt-2">
+                <input v-model="row.key" placeholder="Nama field" class="field-control" />
+                <input v-model="row.value" placeholder="Nilai" class="field-control" />
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-ink-muted hover:text-status-batal-text shrink-0 px-2"
+                  @click="serviceDetailsExtra.splice(index, 1)"
+                >
+                  Hapus
+                </button>
+              </div>
+              <button
+                type="button"
+                class="text-xs font-semibold text-brand hover:underline mt-2"
+                @click="serviceDetailsExtra.push({ key: '', value: '' })"
+              >
+                + Tambah detail layanan lain
+              </button>
+            </div>
+
+            <div>
+              <label class="field-label">Assessment</label>
+              <textarea
+                v-model="soapForm.assessment"
+                rows="3"
+                placeholder="Diagnosis / asesmen kebidanan"
+                class="field-control mt-1"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="field-label">Plan</label>
+              <textarea
+                v-model="soapForm.plan"
+                rows="3"
+                placeholder="Rencana terapi, tindakan, dan edukasi"
+                class="field-control mt-1"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="field-label">Catatan untuk Pasien</label>
+              <textarea
+                v-model="soapForm.patient_note"
+                rows="2"
+                placeholder="Catatan yang dapat dibaca pasien"
+                class="field-control mt-1"
+              ></textarea>
+            </div>
+
+            <div class="max-w-xs">
+              <label class="field-label">Jadwal Kontrol Berikutnya</label>
+              <input
+                v-model="soapForm.next_control_date"
+                type="date"
+                class="field-control mt-1"
+              />
+            </div>
+            </fieldset>
+
+            <p class="text-xs text-ink-muted bg-page border border-line rounded-xl p-3">
+              Rekam medis hanya dapat disimpan satu kali dan tidak dapat diubah setelah disimpan.
+            </p>
+
+            <p v-if="submitError" class="text-xs text-status-batal-text">{{ submitError }}</p>
+
+            <div
+              v-if="showConfirm"
+              class="rounded-xl border border-line bg-page p-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <p class="text-xs text-ink">
+                Simpan rekam medis sekarang? Data tidak dapat diubah setelah disimpan.
+              </p>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-ink-muted px-3 py-1.5 rounded-lg border border-line hover:bg-surface transition-colors"
+                  @click="showConfirm = false"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  :disabled="isSaving"
+                  class="text-xs font-semibold text-white bg-brand hover:bg-brand-strong px-3 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  @click="saveRecord"
+                >
+                  {{ isSaving ? 'Menyimpan...' : 'Ya, Simpan' }}
+                </button>
+              </div>
+            </div>
+
+            <button
+              v-else
+              type="submit"
+              :disabled="!canSubmit || isSaving"
+              class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-4 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              Simpan Rekam Medis
+            </button>
+          </form>
+        </template>
+      </div>
+    </section>
+
+    <section class="bg-surface rounded-2xl border border-line p-5">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-ink">Riwayat Kedatangan Pasien</h2>
+          <p class="text-xs text-ink-muted mt-0.5">
+            Rekam medis kunjungan pasien sebelumnya.
+          </p>
         </div>
       </div>
 
-      <!-- Obat -->
-      <div class="mt-6">
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <Pill class="w-3.5 h-3.5 text-blue-600" />
-            <p class="text-xs font-normal text-[#14234B]">Tindakan: Pemberian Obat & Vitamin Kebidanan</p>
+      <div v-if="isLoadingHistory" class="text-xs text-ink-muted">Memuat riwayat...</div>
+      <div v-else-if="historyError" class="text-xs text-ink-muted">{{ historyError }}</div>
+      <div v-else-if="!history.length" class="text-xs text-ink-muted">
+        Belum ada riwayat kedatangan sebelumnya.
+      </div>
+      <div v-else>
+        <div
+          v-for="record in history"
+          :key="record.visit_id"
+          class="flex flex-wrap items-start justify-between gap-3 py-3 border-t border-line first:border-t-0 first:pt-0"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-ink">{{ formatDate(record.visit_date) }}</p>
+            <p class="text-xs text-ink-muted mt-0.5">{{ record.service.nama }}</p>
+            <p class="text-xs text-ink mt-1">{{ record.keluhan || 'Tanpa keluhan tercatat' }}</p>
+            <p v-if="record.patient_note" class="text-xs text-ink-muted mt-1">
+              Catatan: {{ record.patient_note }}
+            </p>
+            <p v-if="record.next_control_date" class="text-xs text-ink-muted mt-1">
+              Kontrol berikutnya: {{ formatDate(record.next_control_date) }}
+            </p>
           </div>
-          <button class="bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
-            <Plus class="w-3.5 h-3.5" /> Tambah Obat / Vitamin
+          <button
+            type="button"
+            class="text-xs font-semibold text-brand px-3 py-1.5 rounded-lg border border-line hover:bg-page transition-colors shrink-0"
+            @click="openHistoryRecord(record.visit_id)"
+          >
+            Lihat Rekam Medis
           </button>
         </div>
-        <div class="border border-slate-100 rounded-lg overflow-hidden">
-          <table class="w-full text-left">
-            <thead class="bg-[#F4F6FB] text-[10px] font-normal uppercase tracking-wider text-slate-500">
-              <tr>
-                <th class="px-3 py-2.5">NAMA OBAT / VITAMIN</th>
-                <th class="px-3 py-2.5">DOSIS & FREKUENSI</th>
-                <th class="px-3 py-2.5">JUMLAH</th>
-                <th class="px-3 py-2.5">ATURAN PAKAI</th>
-                <th class="px-3 py-2.5">CATATAN PASIEN</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="m in meds" :key="m.name" class="border-t border-slate-100">
-                <td class="px-3 py-2.5">
-                  <p class="text-xs font-normal text-[#14234B]">{{ m.name }}</p>
-                  <p class="text-[10px] text-slate-400">{{ m.sub }}</p>
-                </td>
-                <td class="px-3 py-2.5 text-xs text-slate-700">{{ m.dose }}</td>
-                <td class="px-3 py-2.5 text-xs font-normal text-[#14234B]">{{ m.qty }}</td>
-                <td class="px-3 py-2.5">
-                  <span :class="m.badge">{{ m.rule }}</span>
-                </td>
-                <td class="px-3 py-2.5 text-xs text-slate-500">{{ m.note }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
       </div>
+    </section>
 
-      <!-- Pesan untuk Pasien -->
-      <div class="mt-5">
-        <div class="flex items-center gap-2 mb-2">
-          <BookOpen class="w-3.5 h-3.5 text-blue-600" />
-          <p class="text-xs font-normal text-[#14234B]">Pesan untuk Pasien</p>
-        </div>
-        <div class="bg-[#F4F7FC] rounded-lg p-3.5 text-xs font-semibold text-[#14234B]">
-          Edukasi pola makan porsi kecil sering, perbanyak hidrasi air hangat, evaluasi USG trimester 1.
-        </div>
-      </div>
-    </div>
-
-    <div class="flex justify-end mt-6 pb-8">
-      <button class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-5 py-3 rounded-xl inline-flex items-center gap-2 transition-colors">
-        <CheckCircle class="w-4 h-4" /> Simpan & Selesai Kunjungan
+    <div v-if="medicalRecord && visit.status === 'diperiksa'" class="flex justify-end pb-6">
+      <button
+        type="button"
+        :disabled="isUpdatingStatus"
+        class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-4 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        @click="completeVisit"
+      >
+        {{ isUpdatingStatus ? 'Memproses...' : 'Selesaikan Kunjungan' }}
       </button>
     </div>
   </div>
-  <div v-else class="text-center py-10 text-slate-500">
-    <p class="text-sm font-semibold">Data pasien tidak ditemukan.</p>
+
+  <div v-else class="text-center py-10">
+    <p class="text-sm font-semibold text-ink">
+      {{ visitError || 'Data pasien tidak ditemukan.' }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { visitService } from '../../services/visitService'
-import type { VisitSummary } from '../../types/visit'
-import { ArrowLeft, User, Calendar, ClipboardList, MessageSquare, Activity, Stethoscope, Pill, Plus, CheckCircle, BookOpen, FileText, CreditCard, Cake, Venus, Users, Phone, MapPin, Clock, HeartPulse } from 'lucide-vue-next'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft } from 'lucide-vue-next'
+import { ApiError, visitService } from '../../services/visitService'
+import type { VisitDetail } from '../../types/visit'
+import type {
+  MedicalRecordCreatePayload,
+  MedicalRecordDetail,
+  MedicalRecordValue,
+  PatientMedicalHistoryRecord,
+} from '../../types/medicalRecord'
+import { visitSessionLabel } from '../../utils/visitSession'
+import { visitStatusStyle } from '../../constants/visitStatus'
 
-interface PatientDetail {
-  rm: string
-  nik: string
-  nama: string
-  tglLahir: string
-  jk: string
-  penanggung: string
-  hp: string
-  alamat: string
-  waktu: string
-  layanan: string
+interface KeyValueRow {
+  key: string
+  value: string
 }
 
 const route = useRoute()
-const noRm = computed(() => String(route.params.noRm ?? ''))
-const patient = ref<VisitSummary | undefined>(undefined)
-onMounted(async () => { patient.value = await visitService.getVisitDetail(noRm.value) })
+const router = useRouter()
+const visitId = computed(() => String(route.params.visitId ?? ''))
 
-const patientData = computed(() => {
-  if (!patient.value) return []
-  const p = patient.value
-  return [
-    { label: 'NO. REKAM MEDIS (RM)', value: p.no_rm, icon: FileText },
-    { label: 'NIK PASIEN', value: p.nik, icon: CreditCard },
-    { label: 'NAMA LENGKAP', value: p.patient_name, icon: User },
-    { label: 'TANGGAL LAHIR & USIA', value: p.tglLahir, icon: Cake },
-    { label: 'JENIS KELAMIN', value: p.jk, icon: Venus },
-    { label: 'NAMA PENANGGUNG JAWAB', value: p.penanggung, icon: Users },
-    { label: 'NO. HP (WHATSAPP)', value: p.hp, icon: Phone },
-    { label: 'ALAMAT DOMISILI', value: p.alamat, icon: MapPin },
-  ]
+const visit = ref<VisitDetail | null>(null)
+const isLoadingVisit = ref(true)
+const visitError = ref('')
+
+const medicalRecord = ref<MedicalRecordDetail | null>(null)
+const isLoadingRecord = ref(false)
+const recordError = ref('')
+
+const history = ref<PatientMedicalHistoryRecord[]>([])
+const isLoadingHistory = ref(false)
+const historyError = ref('')
+
+const soapForm = reactive({
+  subjective: '',
+  assessment: '',
+  plan: '',
+  patient_note: '',
+  next_control_date: '',
 })
+const objectiveForm = reactive({ tekanan_darah: '', berat_badan: '', djj: '' })
+const serviceDetailsForm = reactive({ hpht: '', usia_kehamilan_minggu: '' })
+const objectiveExtra = ref<KeyValueRow[]>([])
+const serviceDetailsExtra = ref<KeyValueRow[]>([])
 
-const visitData = computed(() => {
-  if (!patient.value) return []
-  const p = patient.value
-  return [
-    { label: 'NO. REKAM MEDIS (RM)', value: p.no_rm, icon: FileText, color: 'text-[#14234B]' },
-    { label: 'TANGGAL & WAKTU', value: `${p.visit_date}, ${p.visit_time} WIB`, icon: Clock, color: 'text-[#14234B]' },
-    { label: 'PILIHAN LAYANAN', value: p.service_name, icon: HeartPulse, color: 'text-[#6B1D2F]' },
-  ]
-})
+const isUpdatingStatus = ref(false)
+const isSaving = ref(false)
+const showConfirm = ref(false)
+const submitError = ref('')
 
-const vitals = [
-  { label: 'Tekanan Darah (TD)', value: '110/70 mmHg' },
-  { label: 'Berat Badan (BB)', value: '54 kg' },
-  { label: 'Tinggi Badan (TB)', value: '158 cm' },
-  { label: 'Lingkar Lengan (LILA)', value: '24.5 cm' },
-  { label: 'Tinggi Fundus Uteri', value: 'Belum Teraba' },
-  { label: 'DJJ & Usia Gestasi', value: 'DJJ (+) / 10-11 Mgg', color: 'text-blue-600' },
-]
+const canSubmit = computed(
+  () =>
+    !!visit.value &&
+    (visit.value.status === 'diperiksa' || visit.value.status === 'selesai') &&
+    !medicalRecord.value,
+)
 
-const meds = [
-  { name: 'Vitamin Asam Folat (Folic Acid) 400 mcg', sub: 'Nutrisi Pembentukan Tabung Saraf Janin', dose: '1 x 1 tablet', qty: '30 Tablet', rule: 'Sesudah Makan Pagi', badge: 'bg-blue-100/80 text-blue-700 text-[10px] font-semibold px-2 py-1 rounded-md', note: 'Rutin setiap hari' },
-  { name: 'Tablet Tambah Darah (Fe / Zat Besi)', sub: 'Pencegahan Anemia Ibu Hamil', dose: '1 x 1 tablet', qty: '30 Tablet', rule: 'Malam Hari Sebelum Tidur', badge: 'bg-blue-100/80 text-blue-700 text-[10px] font-semibold px-2 py-1 rounded-md', note: 'Minum dengan air putih/jeruk, hindari teh/kopi' },
-  { name: 'Vitamin B6 (Pyridoxine) 10 mg', sub: 'Meredakan Mual Muntah (Nausea)', dose: '2 x 1 tablet', qty: '10 Tablet', rule: 'Saat Perut Terasa Mual', badge: 'bg-rose-100/90 text-[#6B1D2F] text-[10px] font-semibold px-2 py-1 rounded-md', note: 'Bila mual sudah mereda boleh dihentikan' },
-]
+const objectiveEntries = computed<[string, MedicalRecordValue][]>(() =>
+  Object.entries(medicalRecord.value?.objective ?? {}),
+)
+const serviceDetailEntries = computed<[string, MedicalRecordValue][]>(() =>
+  Object.entries(medicalRecord.value?.service_details ?? {}),
+)
 
-const title = computed(() => patient.value?.patient_name ?? 'Detail Kunjungan')
+function resetForm() {
+  soapForm.subjective = ''
+  soapForm.assessment = ''
+  soapForm.plan = ''
+  soapForm.patient_note = ''
+  soapForm.next_control_date = ''
+  objectiveForm.tekanan_darah = ''
+  objectiveForm.berat_badan = ''
+  objectiveForm.djj = ''
+  serviceDetailsForm.hpht = ''
+  serviceDetailsForm.usia_kehamilan_minggu = ''
+  objectiveExtra.value = []
+  serviceDetailsExtra.value = []
+  showConfirm.value = false
+  submitError.value = ''
+}
+
+async function loadMedicalRecord() {
+  isLoadingRecord.value = true
+  recordError.value = ''
+  try {
+    medicalRecord.value = await visitService.getMedicalRecord(visitId.value)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      medicalRecord.value = null
+    } else {
+      recordError.value = 'Gagal memuat rekam medis.'
+    }
+  } finally {
+    isLoadingRecord.value = false
+  }
+}
+
+async function loadHistory(patientId: string) {
+  isLoadingHistory.value = true
+  historyError.value = ''
+  try {
+    const res = await visitService.getPatientMedicalHistory(patientId)
+    history.value = res.items.flatMap((group) => group.records)
+  } catch {
+    historyError.value = 'Gagal memuat riwayat kedatangan pasien.'
+  } finally {
+    isLoadingHistory.value = false
+  }
+}
+
+async function loadVisit() {
+  isLoadingVisit.value = true
+  visitError.value = ''
+  medicalRecord.value = null
+  history.value = []
+  resetForm()
+
+  try {
+    visit.value = await visitService.getVisitDetail(visitId.value)
+  } catch {
+    visit.value = null
+    visitError.value = 'Data kunjungan tidak ditemukan.'
+    isLoadingVisit.value = false
+    return
+  }
+
+  isLoadingVisit.value = false
+  await Promise.all([loadMedicalRecord(), loadHistory(visit.value.patient.id)])
+}
+
+watch(visitId, loadVisit, { immediate: true })
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+function formatDate(value?: string | null): string {
+  if (!value) return '-'
+  const [year, month, day] = value.split('-')
+  const monthName = month ? MONTHS[Number(month) - 1] : undefined
+  if (!year || !day || !monthName) return value
+  return `${Number(day)} ${monthName} ${year}`
+}
+
+function formatDateTime(value?: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const formatted = date.toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${formatted} WIB`
+}
+
+function formatValue(value: MedicalRecordValue): string {
+  return value === null || value === '' ? '-' : String(value)
+}
+
+function buildObjective(): Record<string, string | number> {
+  const result: Record<string, string | number> = {}
+  const tekananDarah = objectiveForm.tekanan_darah.trim()
+  if (tekananDarah) result.tekanan_darah = tekananDarah
+  const beratBadan = Number(objectiveForm.berat_badan)
+  if (objectiveForm.berat_badan.trim() && Number.isFinite(beratBadan)) {
+    result.berat_badan = beratBadan
+  }
+  const djj = Number(objectiveForm.djj)
+  if (objectiveForm.djj.trim() && Number.isFinite(djj)) result.djj = djj
+  for (const row of objectiveExtra.value) {
+    const key = row.key.trim()
+    const value = row.value.trim()
+    if (key && value) result[key] = value
+  }
+  return result
+}
+
+function buildServiceDetails(): Record<string, string | number> {
+  const result: Record<string, string | number> = {}
+  if (serviceDetailsForm.hpht) result.hpht = serviceDetailsForm.hpht
+  const usia = Number(serviceDetailsForm.usia_kehamilan_minggu)
+  if (serviceDetailsForm.usia_kehamilan_minggu.trim() && Number.isFinite(usia)) {
+    result.usia_kehamilan_minggu = usia
+  }
+  for (const row of serviceDetailsExtra.value) {
+    const key = row.key.trim()
+    const value = row.value.trim()
+    if (key && value) result[key] = value
+  }
+  return result
+}
+
+function buildPayload(): MedicalRecordCreatePayload {
+  const payload: MedicalRecordCreatePayload = {}
+  if (soapForm.subjective.trim()) payload.subjective = soapForm.subjective.trim()
+  if (soapForm.assessment.trim()) payload.assessment = soapForm.assessment.trim()
+  if (soapForm.plan.trim()) payload.plan = soapForm.plan.trim()
+  if (soapForm.patient_note.trim()) payload.patient_note = soapForm.patient_note.trim()
+  if (soapForm.next_control_date) payload.next_control_date = soapForm.next_control_date
+
+  const objective = buildObjective()
+  if (Object.keys(objective).length) payload.objective = objective
+  const serviceDetails = buildServiceDetails()
+  if (Object.keys(serviceDetails).length) payload.service_details = serviceDetails
+
+  return payload
+}
+
+function askSave() {
+  if (!canSubmit.value) return
+  submitError.value = ''
+  showConfirm.value = true
+}
+
+async function saveRecord() {
+  if (!visit.value || !canSubmit.value) return
+  isSaving.value = true
+  submitError.value = ''
+  try {
+    medicalRecord.value = await visitService.createMedicalRecord(
+      visit.value.id,
+      buildPayload(),
+    )
+    showConfirm.value = false
+    resetForm()
+    await loadHistory(visit.value.patient.id)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409 && error.code === 'RECORD_EXISTS') {
+      showConfirm.value = false
+      await loadMedicalRecord()
+      submitError.value = 'Rekam medis untuk kunjungan ini sudah tersimpan.'
+    } else if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === 'VISIT_NOT_EXAMINABLE'
+    ) {
+      submitError.value =
+        'Rekam medis belum dapat disimpan. Pasien harus berstatus diperiksa atau selesai.'
+    } else {
+      submitError.value = 'Gagal menyimpan rekam medis. Silakan coba lagi.'
+    }
+  } finally {
+    isSaving.value = false
+  }
+}
+
+async function startExamination() {
+  if (!visit.value) return
+  isUpdatingStatus.value = true
+  try {
+    visit.value = await visitService.updateVisitStatus(visit.value.id, 'diperiksa')
+  } catch {
+    submitError.value = 'Gagal mengubah status kunjungan menjadi diperiksa.'
+  } finally {
+    isUpdatingStatus.value = false
+  }
+}
+
+async function completeVisit() {
+  if (!visit.value) return
+  isUpdatingStatus.value = true
+  try {
+    visit.value = await visitService.updateVisitStatus(visit.value.id, 'selesai')
+  } catch {
+    submitError.value = 'Gagal menyelesaikan kunjungan.'
+  } finally {
+    isUpdatingStatus.value = false
+  }
+}
+
+function openHistoryRecord(recordVisitId: string) {
+  if (recordVisitId === visitId.value) return
+  router.push(`/bidan/antrean/${recordVisitId}`)
+}
 </script>
