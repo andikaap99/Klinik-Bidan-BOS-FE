@@ -8,3 +8,5 @@ dist/
 .idea/
 .vscode/
 ponytail/
+.env.development
+.env.production
