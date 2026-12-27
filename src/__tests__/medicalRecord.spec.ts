@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('medical record API helpers', () => {
   it('requests grouped medical records with limit and offset', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(okResponse)))
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(okResponse)))
     vi.stubGlobal('fetch', fetchMock)
     localStorage.setItem('token', 'bidan-token')
 
@@ -29,7 +29,7 @@ describe('medical record API helpers', () => {
   })
 
   it('requests patient history by patient_id', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(okResponse)))
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(okResponse)))
     vi.stubGlobal('fetch', fetchMock)
 
     await visitService.getPatientMedicalHistory('patient-1')
