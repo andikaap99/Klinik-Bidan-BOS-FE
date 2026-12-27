@@ -1,33 +1,33 @@
 <template>
   <div class="max-w-4xl">
-    <header class="mb-6">
-      <h1 class="text-lg font-bold text-ink">Profil Akun</h1>
-      <p class="text-xs text-ink-muted mt-1">
+    <header class="mb-4">
+      <h1 class="text-xl font-bold text-ink">Profil Akun</h1>
+      <p class="text-xs text-ink-muted mt-0.5">
         Kelola informasi identitas akun dan keamanan kata sandi bidan.
       </p>
     </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-      <section class="bg-surface rounded-2xl border border-line p-5">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+      <section class="bg-surface rounded-2xl border border-line p-4">
         <h2 class="text-sm font-bold text-ink">Informasi Profil</h2>
         <p class="text-xs text-ink-muted mt-0.5">
           Perbarui identitas akun yang tampil pada panel bidan.
         </p>
 
-        <div v-if="isLoading" class="text-xs text-ink-muted mt-4">Memuat profil...</div>
+        <div v-if="isLoading" class="text-xs text-ink-muted mt-3">Memuat profil...</div>
 
-        <div v-else-if="loadError" class="mt-4">
+        <div v-else-if="loadError" class="mt-3">
           <p class="text-xs text-status-batal-text">{{ loadError }}</p>
           <button
             type="button"
-            class="mt-3 text-xs font-semibold text-brand px-3 py-1.5 rounded-lg border border-line hover:bg-brand/5 transition-colors"
+            class="mt-2 text-xs font-semibold text-brand px-2.5 py-1 rounded-md border border-line hover:bg-brand/5 transition-colors"
             @click="loadProfile"
           >
             Coba lagi
           </button>
         </div>
 
-        <form v-else class="mt-4 space-y-4" @submit.prevent="submitProfile">
+        <form v-else class="mt-3 space-y-3" @submit.prevent="submitProfile">
           <div>
             <label for="nama_lengkap" class="field-label">Nama Lengkap</label>
             <input
@@ -74,13 +74,13 @@
 
           <p
             v-if="profileError"
-            class="text-xs text-status-batal-text bg-status-batal-soft border border-status-batal-line rounded-xl p-3"
+            class="text-xs text-status-batal-text bg-status-batal-soft border border-status-batal-line rounded-lg p-2.5"
           >
             {{ profileError }}
           </p>
           <p
             v-if="profileSuccess"
-            class="text-xs text-status-selesai-text bg-status-selesai-soft border border-status-selesai-line rounded-xl p-3"
+            class="text-xs text-status-selesai-text bg-status-selesai-soft border border-status-selesai-line rounded-lg p-2.5"
           >
             {{ profileSuccess }}
           </p>
@@ -88,20 +88,20 @@
           <button
             type="submit"
             :disabled="isSavingProfile"
-            class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-4 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {{ isSavingProfile ? 'Menyimpan...' : 'Simpan Perubahan' }}
           </button>
         </form>
       </section>
 
-      <section class="bg-surface rounded-2xl border border-line p-5">
+      <section class="bg-surface rounded-2xl border border-line p-4">
         <h2 class="text-sm font-bold text-ink">Keamanan & Ganti Password</h2>
         <p class="text-xs text-ink-muted mt-0.5">
           Gunakan kata sandi baru yang tidak dipakai di layanan lain.
         </p>
 
-        <form class="mt-4 space-y-4" @submit.prevent="submitPassword">
+        <form class="mt-3 space-y-3" @submit.prevent="submitPassword">
           <div>
             <label for="password_lama" class="field-label">Password Lama</label>
             <div class="relative mt-1">
@@ -121,8 +121,8 @@
                 "
                 @click="showPasswordLama = !showPasswordLama"
               >
-                <EyeOff v-if="showPasswordLama" class="w-4 h-4" />
-                <Eye v-else class="w-4 h-4" />
+                <EyeOff v-if="showPasswordLama" class="w-3.5 h-3.5" />
+                <Eye v-else class="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -147,8 +147,8 @@
                 "
                 @click="showPasswordBaru = !showPasswordBaru"
               >
-                <EyeOff v-if="showPasswordBaru" class="w-4 h-4" />
-                <Eye v-else class="w-4 h-4" />
+                <EyeOff v-if="showPasswordBaru" class="w-3.5 h-3.5" />
+                <Eye v-else class="w-3.5 h-3.5" />
               </button>
             </div>
             <p class="text-[11px] text-ink-muted mt-1">Minimal 8 karakter.</p>
@@ -170,13 +170,13 @@
 
           <p
             v-if="passwordError"
-            class="text-xs text-status-batal-text bg-status-batal-soft border border-status-batal-line rounded-xl p-3"
+            class="text-xs text-status-batal-text bg-status-batal-soft border border-status-batal-line rounded-lg p-2.5"
           >
             {{ passwordError }}
           </p>
           <p
             v-if="passwordSuccess"
-            class="text-xs text-status-selesai-text bg-status-selesai-soft border border-status-selesai-line rounded-xl p-3"
+            class="text-xs text-status-selesai-text bg-status-selesai-soft border border-status-selesai-line rounded-lg p-2.5"
           >
             {{ passwordSuccess }}
           </p>
@@ -184,7 +184,7 @@
           <button
             type="submit"
             :disabled="isSavingPassword"
-            class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-4 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {{ isSavingPassword ? 'Memproses...' : 'Perbarui Password' }}
           </button>

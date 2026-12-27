@@ -13,6 +13,8 @@ import type {
 import type {
   MedicalRecordCreatePayload,
   MedicalRecordDetail,
+  MedicalRecordListParams,
+  MedicalRecordListResponse,
   PatientMedicalHistoryResponse,
 } from '../types/medicalRecord'
 
@@ -147,9 +149,16 @@ export const visitService = {
     )
   },
 
+  getMedicalRecords(params: MedicalRecordListParams = {}): Promise<MedicalRecordListResponse> {
+    const query = new URLSearchParams()
+    if (params.patient_id) query.set('patient_id', params.patient_id)
+    if (params.limit !== undefined) query.set('limit', String(params.limit))
+    if (params.offset !== undefined) query.set('offset', String(params.offset))
+    const qs = query.toString()
+    return request<MedicalRecordListResponse>(`/medical_record${qs ? `?${qs}` : ''}`)
+  },
+
   getPatientMedicalHistory(patientId: string): Promise<PatientMedicalHistoryResponse> {
-    return request<PatientMedicalHistoryResponse>(
-      `/medical_record?patient_id=${encodeURIComponent(patientId)}&limit=100`,
-    )
+    return this.getMedicalRecords({ patient_id: patientId, limit: 100 })
   },
 }

@@ -1,20 +1,20 @@
 <template>
   <div>
-    <header class="mb-6">
-      <h1 class="text-lg font-bold text-ink">Riwayat Kunjungan</h1>
-      <p class="text-xs text-ink-muted mt-1">
+    <header class="mb-4">
+      <h1 class="text-xl font-bold text-ink">Riwayat Kunjungan</h1>
+      <p class="text-xs text-ink-muted mt-0.5">
         Arsip riwayat kunjungan pasien yang telah selesai diperiksa maupun dibatalkan.
       </p>
     </header>
 
-    <div class="bg-surface rounded-2xl p-6 border border-line">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
+    <div class="bg-surface rounded-2xl p-4 border border-line">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
         <div class="flex flex-wrap items-center gap-1.5">
           <button
             v-for="tab in statusTabs"
             :key="tab.value"
             type="button"
-            class="text-xs px-4 py-2 rounded-full transition-colors"
+            class="text-xs px-3 py-1.5 rounded-full transition-colors"
             :class="
               status === tab.value
                 ? 'bg-brand text-white font-semibold'
@@ -32,7 +32,7 @@
             <input
               v-model="dateFrom"
               type="date"
-              class="bg-page border border-line rounded-xl px-3 py-2 text-xs text-ink tabular-nums outline-none focus:border-brand/40"
+              class="bg-page border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink tabular-nums outline-none focus:border-brand/40"
             />
           </label>
           <span class="text-xs text-ink-muted">–</span>
@@ -41,13 +41,13 @@
             <input
               v-model="dateTo"
               type="date"
-              class="bg-page border border-line rounded-xl px-3 py-2 text-xs text-ink tabular-nums outline-none focus:border-brand/40"
+              class="bg-page border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink tabular-nums outline-none focus:border-brand/40"
             />
           </label>
           <button
             v-if="dateFrom || dateTo"
             type="button"
-            class="text-xs font-semibold text-brand px-3 py-2 rounded-xl border border-line hover:bg-brand/5 transition-colors"
+            class="text-xs font-semibold text-brand px-2.5 py-1.5 rounded-lg border border-line hover:bg-brand/5 transition-colors"
             @click="resetDates"
           >
             Reset
@@ -55,13 +55,13 @@
         </div>
       </div>
 
-      <div class="relative max-w-xs mb-4">
-        <Search class="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+      <div class="relative max-w-xs mb-3">
+        <Search class="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
         <input
           v-model="search"
           aria-label="Cari riwayat kunjungan"
           placeholder="Cari nama pasien, No. RM, atau layanan..."
-          class="w-full bg-page border border-line rounded-xl pl-9 pr-4 py-2 text-xs text-ink placeholder:text-ink-muted/70 outline-none focus:border-brand/40"
+          class="w-full bg-page border border-line rounded-lg pl-8 pr-3 py-1.5 text-xs text-ink placeholder:text-ink-muted/70 outline-none focus:border-brand/40"
         />
       </div>
 
@@ -69,16 +69,16 @@
         <table class="w-full text-left">
           <thead class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             <tr class="border-b border-line">
-              <th class="px-4 py-3">PASIEN & NO. REKAM MEDIS</th>
-              <th class="px-4 py-3">TANGGAL & SESI</th>
-              <th class="px-4 py-3">LAYANAN</th>
-              <th class="px-4 py-3">STATUS</th>
-              <th class="px-4 py-3 text-right">AKSI</th>
+              <th class="px-3 py-2">PASIEN & NO. REKAM MEDIS</th>
+              <th class="px-3 py-2">TANGGAL & SESI</th>
+              <th class="px-3 py-2">LAYANAN</th>
+              <th class="px-3 py-2">STATUS</th>
+              <th class="px-3 py-2 text-right">AKSI</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="isLoading">
-              <td colspan="5" class="px-4 py-8 text-center text-xs text-ink-muted">
+              <td colspan="5" class="px-3 py-6 text-center text-xs text-ink-muted">
                 Memuat riwayat kunjungan...
               </td>
             </tr>
@@ -88,45 +88,45 @@
                 :key="item.id"
                 class="border-b border-line/70 last:border-b-0 hover:bg-page transition-colors"
               >
-                <td class="px-4 py-3.5">
-                  <div class="flex items-baseline gap-3">
-                    <span class="text-xs font-semibold text-ink-muted tabular-nums"
+                <td class="px-3 py-2">
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-[11px] font-semibold text-ink-muted tabular-nums"
                       >#{{ item.queue_number }}</span
                     >
                     <div class="min-w-0">
-                      <p class="text-sm font-semibold text-ink truncate">
+                      <p class="text-[13px] font-semibold text-ink truncate">
                         {{ item.patient.nama_lengkap }}
                       </p>
-                      <p class="text-xs text-ink-muted tabular-nums mt-0.5">
+                      <p class="text-[11px] text-ink-muted tabular-nums mt-0.5">
                         {{ item.patient.no_rm }}
                       </p>
                     </div>
                   </div>
                 </td>
-                <td class="px-4 py-3.5">
-                  <p class="text-sm text-ink tabular-nums">{{ formatVisitDate(item.visit_date) }}</p>
-                  <p class="text-xs text-ink-muted mt-0.5">{{ visitSessionLabel(item.sesi) }}</p>
+                <td class="px-3 py-2">
+                  <p class="text-[13px] text-ink tabular-nums">{{ formatVisitDate(item.visit_date) }}</p>
+                  <p class="text-[11px] text-ink-muted mt-0.5">{{ visitSessionLabel(item.sesi) }}</p>
                 </td>
-                <td class="px-4 py-3.5 text-sm text-ink">{{ item.service.nama }}</td>
-                <td class="px-4 py-3.5">
+                <td class="px-3 py-2 text-[13px] text-ink">{{ item.service.nama }}</td>
+                <td class="px-3 py-2">
                   <span
-                    class="inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold"
+                    class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold"
                     :class="visitStatusStyle(item.status).badge"
                   >
                     {{ visitStatusStyle(item.status).label }}
                   </span>
                 </td>
-                <td class="px-4 py-3.5 text-right">
+                <td class="px-3 py-2 text-right">
                   <router-link
                     :to="`/bidan/riwayat/${item.id}`"
-                    class="inline-block text-xs font-semibold text-brand px-3 py-1.5 rounded-lg border border-line hover:bg-brand/5 transition-colors"
+                    class="inline-block text-[11px] font-semibold text-brand px-2.5 py-1 rounded-md border border-line hover:bg-brand/5 transition-colors"
                   >
                     Detail
                   </router-link>
                 </td>
               </tr>
               <tr v-if="!filteredItems.length">
-                <td colspan="5" class="px-4 py-8 text-center text-xs text-ink-muted">
+                <td colspan="5" class="px-3 py-6 text-center text-xs text-ink-muted">
                   {{ loadError || 'Tidak ada kunjungan pada filter ini.' }}
                 </td>
               </tr>
@@ -136,7 +136,7 @@
       </div>
 
       <div
-        class="flex flex-wrap items-center justify-between gap-3 pt-4 mt-2 text-xs text-ink-muted"
+        class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-1 text-xs text-ink-muted"
       >
         <div v-if="total">
           Menampilkan
@@ -145,10 +145,10 @@
         </div>
         <div v-else>Tidak ada kunjungan pada filter ini.</div>
 
-        <div v-if="pageCount > 1" class="flex items-center gap-2">
+        <div v-if="pageCount > 1" class="flex items-center gap-1.5 text-[11px]">
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg font-medium transition-colors"
+            class="px-2.5 py-1 rounded-md font-medium transition-colors"
             :class="
               page === 1
                 ? 'bg-page text-ink-muted/50 cursor-not-allowed'
@@ -163,7 +163,7 @@
             v-for="p in pageNumbers"
             :key="p"
             type="button"
-            class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+            class="w-6 h-6 rounded-md flex items-center justify-center transition-colors"
             :class="
               page === p
                 ? 'bg-brand text-white font-bold'
@@ -175,7 +175,7 @@
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg font-semibold transition-colors"
+            class="px-2.5 py-1 rounded-md font-semibold transition-colors"
             :class="
               page === pageCount
                 ? 'bg-page text-ink-muted/50 cursor-not-allowed'

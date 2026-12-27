@@ -18,6 +18,8 @@ import RiwayatKunjunganBidan from '../pages/bidan/RiwayatKunjunganView.vue'
 import RiwayatDetailBidan from '../pages/bidan/RiwayatDetailView.vue'
 import ProfilBidan from '../pages/bidan/ProfilView.vue'
 import DetailKunjungan from '../pages/bidan/DetailKunjunganView.vue'
+import RekamMedisBidan from '../pages/bidan/RekamMedisView.vue'
+import RekamMedisDetailBidan from '../pages/bidan/RekamMedisDetailView.vue'
 import BidanLayout from '../components/BidanLayout.vue'
 
 const router = createRouter({
@@ -45,7 +47,8 @@ const router = createRouter({
   { path: 'riwayat', name: 'bidan-riwayat', component: RiwayatKunjunganBidan },
   { path: 'riwayat/:visitId', name: 'bidan-riwayat-detail', component: RiwayatDetailBidan },
   { path: 'antrean/:visitId', name: 'bidan-antrean-detail', component: DetailKunjungan },
-  { path: 'rekam-medis', name: 'bidan-rekam-medis', component: { template: '<div>Rekam Medis</div>' } },
+  { path: 'rekam-medis', name: 'bidan-rekam-medis', component: RekamMedisBidan },
+  { path: 'rekam-medis/:patientId', name: 'bidan-rekam-medis-detail', component: RekamMedisDetailBidan },
 ] },
   ],
 })
