@@ -433,7 +433,7 @@
           <button
             type="button"
             class="text-[11px] font-semibold text-brand px-2.5 py-1 rounded-md border border-line hover:bg-page transition-colors shrink-0"
-            @click="openHistoryRecord(record.visit_id)"
+            @click="openPatientRecord"
           >
             Lihat Rekam Medis
           </button>
@@ -735,8 +735,11 @@ async function completeVisit() {
   }
 }
 
-function openHistoryRecord(recordVisitId: string) {
-  if (recordVisitId === visitId.value) return
-  router.push(`/bidan/antrean/${recordVisitId}`)
+function openPatientRecord() {
+  if (!visit.value) return
+  router.push({
+    path: `/bidan/rekam-medis/${visit.value.patient.id}`,
+    query: { from: route.path },
+  })
 }
 </script>

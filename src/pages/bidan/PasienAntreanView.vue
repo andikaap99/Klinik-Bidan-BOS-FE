@@ -8,10 +8,26 @@
         </p>
       </div>
       <button
-        @click="router.push({ name: 'pasien-reg-step1', query: { mode: 'new' } })"
+        @click="openWalkIn"
         class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors shrink-0"
       >
         <UserPlus class="w-3.5 h-3.5" /> Pasien Darurat
+      </button>
+    </div>
+
+    <div
+      v-if="successNotice"
+      role="status"
+      class="mb-4 rounded-xl border border-status-selesai-line bg-status-selesai-soft px-3 py-2.5 text-xs text-status-selesai-text flex items-start justify-between gap-3"
+    >
+      <span>{{ successNotice }}</span>
+      <button
+        type="button"
+        aria-label="Tutup notifikasi"
+        class="font-semibold shrink-0 hover:underline"
+        @click="successNotice = ''"
+      >
+        Tutup
       </button>
     </div>
 
@@ -63,9 +79,7 @@
         </div>
       </div>
 
-      <div v-if="isLoading" class="py-8 text-center text-xs text-ink-muted">
-        Memuat antrean...
-      </div>
+      <div v-if="isLoading" class="py-8 text-center text-xs text-ink-muted">Memuat antrean...</div>
 
       <template v-else>
         <div
@@ -177,20 +191,118 @@
         </div>
       </template>
     </div>
+
+    <div
+      v-if="showWalkInModal"
+      class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      @click.self="closeWalkIn"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="walk-in-title"
+        class="bg-surface rounded-2xl border border-line w-full max-w-md p-4 shadow-xl"
+      >
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <h2 id="walk-in-title" class="text-sm font-bold text-ink">Pasien Darurat</h2>
+            <p class="text-[11px] text-ink-muted mt-0.5">
+              Daftarkan kunjungan darurat bidan untuk ibu hamil.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Tutup modal Pasien Darurat"
+            class="text-ink-muted hover:text-ink transition-colors"
+            @click="closeWalkIn"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <p
+          class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-[11px] leading-relaxed text-rose-700"
+        >
+          Layanan ini khusus untuk <strong>ibu hamil (persalinan darurat)</strong>.
+        </p>
+
+        <form class="space-y-3" @submit.prevent="submitWalkIn">
+          <div>
+            <label for="walk-in-patient" class="field-label mb-1">Pilih Pasien</label>
+            <select
+              id="walk-in-patient"
+              v-model="walkInPatientId"
+              class="field-control"
+              :disabled="isLoadingWalkInPatients || isSubmittingWalkIn"
+            >
+              <option value="">
+                {{ isLoadingWalkInPatients ? 'Memuat pasien...' : 'Pilih pasien...' }}
+              </option>
+              <option v-for="patient in walkInPatients" :key="patient.id" :value="patient.id">
+                {{ patient.nama_lengkap }} ({{ patient.no_rm }})
+              </option>
+            </select>
+            <p v-if="walkInPatientsError" class="text-[11px] text-rose-600 mt-1">
+              {{ walkInPatientsError }}
+            </p>
+          </div>
+
+          <div>
+            <label for="walk-in-keluhan" class="field-label mb-1">Keluhan</label>
+            <textarea
+              id="walk-in-keluhan"
+              v-model="walkInKeluhan"
+              rows="3"
+              placeholder="Tuliskan keluhan pasien..."
+              class="field-control resize-none"
+              :disabled="isSubmittingWalkIn"
+            ></textarea>
+          </div>
+
+          <p
+            v-if="walkInError"
+            role="alert"
+            class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-[11px] text-rose-700"
+          >
+            {{ walkInError }}
+          </p>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              class="text-xs font-semibold text-ink-muted px-3 py-1.5 rounded-lg border border-line hover:bg-page transition-colors"
+              :disabled="isSubmittingWalkIn"
+              @click="closeWalkIn"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="bg-brand hover:bg-brand-strong text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-60"
+              :disabled="isSubmittingWalkIn || isLoadingWalkInPatients"
+            >
+              {{ isSubmittingWalkIn ? 'Memproses...' : 'Daftarkan Pasien' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { UserPlus, Search } from 'lucide-vue-next'
-import { visitService } from '../../services/visitService'
+import { UserPlus, Search, X } from 'lucide-vue-next'
+import { ApiError, visitService } from '../../services/visitService'
 import type { ActiveQueueResponse, QueueSession } from '../../types/visit'
-import { VISIT_SESSIONS } from '../../utils/visitSession'
+import type { PatientListResponse, PatientSummary } from '../../types/patient'
+import { VISIT_SESSIONS, visitSessionLabel } from '../../utils/visitSession'
 import { todayJakartaISO } from '../../utils/date'
 import { visitStatusStyle } from '../../constants/visitStatus'
 
 const router = useRouter()
+const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 const today = todayJakartaISO()
 const search = ref('')
 const visitDate = ref(today)
@@ -198,6 +310,16 @@ const sesi = ref<QueueSession>('pagi_siang')
 const queue = ref<ActiveQueueResponse | null>(null)
 const isLoading = ref(false)
 const loadError = ref('')
+
+const showWalkInModal = ref(false)
+const walkInPatients = ref<PatientSummary[]>([])
+const isLoadingWalkInPatients = ref(false)
+const walkInPatientsError = ref('')
+const walkInPatientId = ref('')
+const walkInKeluhan = ref('')
+const isSubmittingWalkIn = ref(false)
+const walkInError = ref('')
+const successNotice = ref('')
 
 const filteredItems = computed(() => {
   const q = search.value.trim().toLowerCase()
@@ -234,4 +356,88 @@ async function load() {
 }
 
 watch([visitDate, sesi], load, { immediate: true })
+
+function handleAuthFailure() {
+  localStorage.removeItem('token')
+  localStorage.removeItem('user')
+  router.push('/bidan/login')
+}
+
+function closeWalkIn() {
+  if (isSubmittingWalkIn.value) return
+  showWalkInModal.value = false
+}
+
+async function openWalkIn() {
+  walkInPatientId.value = ''
+  walkInKeluhan.value = ''
+  walkInError.value = ''
+  showWalkInModal.value = true
+  isLoadingWalkInPatients.value = true
+  walkInPatientsError.value = ''
+  try {
+    const res = await fetch(`${base}/patients?limit=100&offset=0`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
+    })
+    if (res.status === 401 || res.status === 403) {
+      handleAuthFailure()
+      return
+    }
+    if (!res.ok) throw new Error('LOAD_PATIENTS_FAILED')
+    const data = (await res.json()) as PatientListResponse
+    walkInPatients.value = data.items
+  } catch {
+    walkInPatients.value = []
+    walkInPatientsError.value = 'Gagal memuat daftar pasien. Silakan coba lagi.'
+  } finally {
+    isLoadingWalkInPatients.value = false
+  }
+}
+
+async function submitWalkIn() {
+  walkInError.value = ''
+  if (!walkInPatientId.value) {
+    walkInError.value = 'Pilih pasien terlebih dahulu.'
+    return
+  }
+  const keluhan = walkInKeluhan.value.trim()
+  if (!keluhan) {
+    walkInError.value = 'Keluhan wajib diisi.'
+    return
+  }
+
+  isSubmittingWalkIn.value = true
+  try {
+    const res = await visitService.createWalkIn({
+      patient_id: walkInPatientId.value,
+      keluhan,
+    })
+    showWalkInModal.value = false
+    successNotice.value = `Pasien darurat berhasil didaftarkan. Nomor antrean #${res.queue_number}, sesi ${visitSessionLabel(res.sesi)}.`
+    await load()
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 401 || error.status === 403) {
+        handleAuthFailure()
+        return
+      }
+      if (error.status === 409) {
+        walkInError.value = 'Pasien sudah punya kunjungan persalinan aktif hari ini.'
+      } else if (error.status === 404) {
+        walkInError.value = 'Pasien atau layanan tidak ditemukan.'
+      } else if (error.status === 422) {
+        walkInError.value =
+          error.message && error.message !== error.code
+            ? error.message
+            : 'Validasi input gagal. Periksa kembali data pasien dan keluhan.'
+      } else {
+        walkInError.value = 'Gagal mendaftarkan pasien darurat. Silakan coba lagi.'
+      }
+    } else {
+      walkInError.value = 'Gagal mendaftarkan pasien darurat. Silakan coba lagi.'
+    }
+  } finally {
+    isSubmittingWalkIn.value = false
+  }
+}
 </script>
