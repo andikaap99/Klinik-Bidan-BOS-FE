@@ -30,6 +30,12 @@ export interface MedicalRecordListResponse {
   offset: number
 }
 
+export interface MedicalRecordListParams {
+  patient_id?: string
+  limit?: number
+  offset?: number
+}
+
 export interface VisitMedicalRecordDetail {
   visit_id: string
   patient_note?: string | null

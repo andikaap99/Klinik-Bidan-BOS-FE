@@ -1,26 +1,26 @@
 <template>
   <aside
-    class="w-64 min-h-screen bg-white border-r border-slate-100 flex flex-col justify-between p-5"
+    class="w-[216px] min-h-screen bg-white border-r border-slate-100 flex flex-col justify-between p-3"
   >
     <div>
-      <div class="flex items-center gap-3 px-2 mb-8">
-        <img src="@/assets/logo.jpeg" alt="logo" class="w-10 h-10 object-contain rounded-lg" />
+      <div class="flex items-center gap-2 px-1 mb-5">
+        <img src="@/assets/logo.jpeg" alt="logo" class="w-8 h-8 object-contain rounded-lg" />
         <div>
-          <div class="text-base font-extrabold text-slate-900 leading-tight">BidanCare</div>
-          <div class="text-[11px] font-medium text-blue-600 leading-tight">
+          <div class="text-sm font-extrabold text-slate-900 leading-tight">BidanCare</div>
+          <div class="text-[10px] font-medium text-blue-600 leading-tight">
             Praktik Mandiri Bidan
           </div>
         </div>
       </div>
-      <span class="text-[10px] font-bold tracking-wider text-slate-400 uppercase px-3 mb-3 block"
+      <span class="text-[10px] font-bold tracking-wider text-slate-400 uppercase px-2 mb-2 block"
         >MENU UTAMA</span
       >
-      <nav class="space-y-1.5">
+      <nav class="space-y-1">
         <router-link
           v-for="item in navItems"
           :key="item.path"
           :to="item.path"
-          class="flex items-center gap-2 px-3.5 py-3 rounded-xl text-xs transition-colors"
+          class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-[13px] transition-colors"
           :class="
             isActive(item.path)
               ? 'bg-slate-900 text-white font-semibold'
@@ -29,26 +29,28 @@
         >
           <component
             :is="item.icon"
-            class="w-4 h-4"
+            class="w-4 h-4 shrink-0"
             :class="isActive(item.path) ? 'text-white' : 'text-slate-500'"
           />
           {{ item.label }}
         </router-link>
       </nav>
     </div>
-    <div class="border-t border-line pt-4 mt-auto flex items-center gap-2">
+    <div class="border-t border-line pt-3 mt-auto flex items-center gap-2">
       <router-link
         to="/bidan/profil"
-        class="flex items-center gap-2 flex-1 min-w-0 -m-1 p-1 rounded-xl hover:bg-page transition-colors"
+        class="flex items-center gap-2 flex-1 min-w-0 -m-1 p-1 rounded-lg hover:bg-page transition-colors"
       >
         <div
-          class="w-8 h-8 rounded-lg bg-page text-ink font-bold text-xs flex items-center justify-center"
+          class="w-7 h-7 rounded-lg bg-page text-ink font-bold text-[11px] flex items-center justify-center shrink-0"
         >
           {{ inisialBidan }}
         </div>
         <div class="flex-1 min-w-0">
-          <div class="text-xs font-semibold text-ink truncate">{{ namaBidan }}</div>
-          <div class="text-[11px] text-ink-muted">Bidan Praktik</div>
+          <div class="text-[13px] font-semibold text-ink truncate leading-tight">
+            {{ namaBidan }}
+          </div>
+          <div class="text-[10px] text-ink-muted leading-tight">Bidan Praktik</div>
         </div>
       </router-link>
       <button
@@ -88,10 +90,10 @@ const navItems = [
   { label: 'Dashboard', path: '/bidan/dashboard', icon: LayoutDashboard },
   { label: 'Antrean', path: '/bidan/antrean', icon: Users },
   { label: 'Riwayat Kunjungan', path: '/bidan/riwayat', icon: History },
-  { label: 'Asuhan & Rekam Medis', path: '/bidan/rekam-medis', icon: ClipboardList },
+  { label: 'Rekam Medis', path: '/bidan/rekam-medis', icon: ClipboardList },
 ]
 function isActive(p: string) {
-  const isSection = p === '/bidan/antrean' || p === '/bidan/riwayat'
+  const isSection = p === '/bidan/antrean' || p === '/bidan/riwayat' || p === '/bidan/rekam-medis'
   return isSection ? route.path.startsWith(p) : route.path === p
 }
 function logout() {

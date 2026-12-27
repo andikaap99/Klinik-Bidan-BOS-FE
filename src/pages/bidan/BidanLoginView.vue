@@ -1,44 +1,44 @@
 <template>
   <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 max-w-4xl w-full bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
-      <div class="flex flex-col items-center justify-center p-8 bg-gradient-to-br from-blue-50/80 via-white to-pink-50/80">
-        <img src="@/assets/logo.jpeg" alt="logo" class="w-40 h-40 object-contain" />
-        <p class="mt-4 text-sm font-semibold text-slate-700 text-center">Tempat Praktek Mandiri Bidan Bdn. Okti Susanti, S.Keb (BOS)</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 max-w-3xl w-full bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="flex flex-col items-center justify-center p-5 bg-gradient-to-br from-blue-50/80 via-white to-pink-50/80">
+        <img src="@/assets/logo.jpeg" alt="logo" class="w-28 h-28 object-contain" />
+        <p class="mt-3 text-[13px] font-semibold text-slate-700 text-center">Tempat Praktek Mandiri Bidan Bdn. Okti Susanti, S.Keb (BOS)</p>
       </div>
-      <div class="bg-white p-8 md:p-10 flex flex-col justify-center">
-        <h1 class="text-2xl font-bold text-slate-900">Masuk ke Akun</h1>
-        <p class="text-xs text-slate-500 mt-1 mb-6">Silakan masukkan username dan kata sandi Anda untuk mengakses website Bdn. Okti Susanti, S.Keb.</p>
+      <div class="bg-white p-5 md:p-6 flex flex-col justify-center">
+        <h1 class="text-xl font-bold text-slate-900">Masuk ke Akun</h1>
+        <p class="text-xs text-slate-500 mt-1 mb-4">Silakan masukkan username dan kata sandi Anda untuk mengakses website Bdn. Okti Susanti, S.Keb.</p>
 
-        <div v-if="error" class="bg-rose-50 text-rose-600 border border-rose-200 rounded-xl p-3 text-xs mb-4">{{ error }}</div>
+        <div v-if="error" class="bg-rose-50 text-rose-600 border border-rose-200 rounded-lg p-2.5 text-xs mb-3">{{ error }}</div>
 
         <form @submit.prevent="handleSubmit">
-          <div class="mb-4">
+          <div class="mb-3">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-            <div class="flex items-center border border-slate-200 rounded-xl px-3 focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
-              <User class="w-4 h-4 text-slate-400 mr-2" />
-              <input v-model="form.username" type="text" placeholder="Masukkan username Anda" class="w-full py-3 text-sm outline-none" />
+            <div class="flex items-center border border-slate-200 rounded-lg px-3 focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
+              <User class="w-3.5 h-3.5 text-slate-400 mr-2" />
+              <input v-model="form.username" type="text" placeholder="Masukkan username Anda" class="w-full py-2 text-[13px] outline-none" />
             </div>
           </div>
-          <div class="mb-4">
+          <div class="mb-3">
             <div class="flex items-center justify-between mb-1">
               <label class="text-xs font-semibold text-slate-700">Password</label>
               <a href="#" class="text-xs font-medium text-blue-600 hover:underline">Lupa kata sandi?</a>
             </div>
-            <div class="flex items-center border border-slate-200 rounded-xl px-3 focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
-              <Lock class="w-4 h-4 text-slate-400 mr-2" />
-              <input v-model="form.password" :type="showPass ? 'text' : 'password'" placeholder="Masukkan password Anda" class="w-full py-3 text-sm outline-none" />
+            <div class="flex items-center border border-slate-200 rounded-lg px-3 focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900">
+              <Lock class="w-3.5 h-3.5 text-slate-400 mr-2" />
+              <input v-model="form.password" :type="showPass ? 'text' : 'password'" placeholder="Masukkan password Anda" class="w-full py-2 text-[13px] outline-none" />
               <button type="button" @click="showPass = !showPass" class="text-slate-400">
-                <Eye v-if="!showPass" class="w-4 h-4" />
-                <EyeOff v-else class="w-4 h-4" />
+                <Eye v-if="!showPass" class="w-3.5 h-3.5" />
+                <EyeOff v-else class="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors mt-6" :disabled="loading">
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-semibold transition-colors mt-4" :disabled="loading">
             {{ loading ? 'Memproses...' : 'Masuk ke Sistem' }}
           </button>
         </form>
 
-        <div class="text-center text-xs text-slate-500 mt-6">
+        <div class="text-center text-xs text-slate-500 mt-4">
           Belum memiliki akun Praktik Mandiri Bidan?
           <a href="#" class="text-blue-600 font-semibold hover:underline inline-flex items-center gap-1">Daftar Praktik Mandiri Baru <ExternalLink class="w-3 h-3" /></a>
         </div>
