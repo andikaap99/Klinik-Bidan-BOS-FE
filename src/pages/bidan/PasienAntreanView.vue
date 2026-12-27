@@ -223,7 +223,8 @@
         <p
           class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-[11px] leading-relaxed text-rose-700"
         >
-          Layanan ini khusus untuk <strong>ibu hamil (persalinan darurat)</strong>.
+          Layanan ini khusus untuk <strong>ibu hamil (persalinan darurat)</strong> — kode
+          layanan <strong>IBU_BERSALIN</strong>.
         </p>
 
         <form class="space-y-3" @submit.prevent="submitWalkIn">
