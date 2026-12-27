@@ -3,6 +3,7 @@ import type {
   ActiveQueueResponse,
   CreateVisitPayload,
   CreateVisitResponse,
+  WalkInVisitPayload,
   VisitApiSummary,
   VisitDetailResponse,
   VisitEstimationResponse,
@@ -65,6 +66,10 @@ function getVisits(params: VisitListParams = {}): Promise<VisitListResponse> {
 export const visitService = {
   createVisit(payload: CreateVisitPayload): Promise<CreateVisitResponse> {
     return request<CreateVisitResponse>('/visits', 'POST', payload)
+  },
+
+  createWalkIn(payload: WalkInVisitPayload): Promise<CreateVisitResponse> {
+    return request<CreateVisitResponse>('/visits/walk-in', 'POST', payload)
   },
 
   getVisits,

@@ -1,10 +1,10 @@
 <template>
   <div>
     <router-link
-      to="/bidan/rekam-medis"
+      :to="backTarget"
       class="text-[11px] font-medium text-ink-muted hover:text-ink inline-flex items-center gap-1"
     >
-      <ArrowLeft class="w-3 h-3" /> Kembali ke Rekam Medis
+      <ArrowLeft class="w-3 h-3" /> {{ backLabel }}
     </router-link>
 
     <div v-if="isLoading" class="text-center py-8 text-xs text-ink-muted">
@@ -17,10 +17,10 @@
     >
       <p class="text-[13px] font-semibold text-ink">{{ loadError }}</p>
       <router-link
-        to="/bidan/rekam-medis"
+        :to="backTarget"
         class="inline-block mt-3 text-[11px] font-semibold text-brand px-2.5 py-1 rounded-md border border-line hover:bg-brand/5 transition-colors"
       >
-        Kembali ke Rekam Medis
+        {{ backLabel }}
       </router-link>
     </div>
 
@@ -256,6 +256,14 @@ import {
 
 const route = useRoute()
 const patientId = computed(() => String(route.params.patientId ?? ''))
+const fromPath = computed(() => {
+  const from = route.query.from
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null
+})
+const backTarget = computed(() => fromPath.value ?? '/bidan/rekam-medis')
+const backLabel = computed(() =>
+  fromPath.value ? 'Kembali ke Detail Kunjungan' : 'Kembali ke Rekam Medis',
+)
 
 const group = ref<PatientMedicalRecordGroup | null>(null)
 const isLoading = ref(true)

@@ -47,6 +47,11 @@ export interface CreateVisitPayload {
   keluhan?: string
 }
 
+export interface WalkInVisitPayload {
+  patient_id: string
+  keluhan: string
+}
+
 export interface CreateVisitResponse {
   id: string
   patient_id: string
