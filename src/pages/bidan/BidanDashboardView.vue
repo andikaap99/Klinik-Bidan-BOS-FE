@@ -1,10 +1,10 @@
 <template>
   <div class="-m-4 min-h-screen bg-[#F3F6F9] p-3 md:-m-3 md:p-3">
-    <header class="mb-2 flex flex-wrap items-baseline gap-x-2">
+    <header class="mb-2 flex flex-col gap-0.5">
       <h1 class="text-lg font-bold leading-tight text-ink">
         Dashboard Prediksi &amp; Operasional Klinik
       </h1>
-      <p class="text-[11px] text-ink-muted">
+      <p class="text-xs text-slate-500 leading-snug">
         Prediksi kunjungan, sebaran pasien, dan profil usia pasien
       </p>
     </header>
@@ -94,8 +94,8 @@
           </section>
 
           <!-- Card tengah: prediksi per layanan -->
-          <section class="bg-surface rounded-xl border border-line shadow-sm p-3.5">
-            <div class="flex items-start justify-between gap-2 mb-2">
+          <section class="bg-surface rounded-xl border border-line shadow-sm p-3.5 flex flex-col">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
               <div>
                 <h2 class="text-xs font-semibold text-ink">Prediksi Pasien per Layanan - 7 Hari</h2>
                 <p class="text-[10px] text-ink-muted mt-0.5">
@@ -124,12 +124,12 @@
             >
               Tidak ada rincian layanan pada prediksi ini.
             </div>
-            <div v-else class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <div v-else class="grid grid-cols-2 sm:grid-cols-4 gap-1">
               <button
                 v-for="service in displayedServices"
                 :key="service.service_id"
                 type="button"
-                class="rounded-lg border p-2 text-left transition-all min-h-[48px] flex flex-col justify-between"
+                class="rounded-lg border p-1.5 text-left transition-all min-h-[44px] flex flex-col justify-between"
                 :class="[
                   serviceTone(service),
                   selectedServiceId === service.service_id
@@ -142,7 +142,7 @@
                 <span class="text-[11px] font-semibold leading-tight">
                   {{ shortServiceLabel(service) }}
                 </span>
-                <span class="text-base font-bold tabular-nums leading-none mt-1">
+                <span class="text-base font-bold tabular-nums leading-none mt-0.5">
                   {{ formatCountRounded(service.total) }}
                 </span>
               </button>
