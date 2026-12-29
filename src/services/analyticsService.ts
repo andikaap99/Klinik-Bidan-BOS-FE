@@ -1,5 +1,6 @@
 import type {
   AgeClusteringResponse,
+  InsightPrediksiResponse,
   NormalBandMethod,
   PredictionResponse,
   VisitDistributionResponse,
@@ -45,5 +46,9 @@ export const analyticsService = {
       normal_band_method: normalBandMethod,
     })
     return request<VisitDistributionResponse>(`/patient-visit-distribution?${query}`)
+  },
+
+  getInsightPrediksi(): Promise<InsightPrediksiResponse> {
+    return request<InsightPrediksiResponse>('/analytics/insight/prediksi')
   },
 }

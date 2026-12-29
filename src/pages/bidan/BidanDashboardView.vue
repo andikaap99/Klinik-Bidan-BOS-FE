@@ -129,12 +129,12 @@
                 v-for="service in displayedServices"
                 :key="service.service_id"
                 type="button"
-                class="rounded-lg border p-1.5 text-left transition-all min-h-[44px] flex flex-col justify-between"
+                class="rounded-lg border p-1.5 text-left transition-all duration-200 ease-out min-h-[44px] flex flex-col justify-between active:scale-[0.98]"
                 :class="[
                   serviceTone(service),
                   selectedServiceId === service.service_id
                     ? 'ring-2 ring-slate-500/40 border-slate-400'
-                    : 'hover:shadow-sm',
+                    : 'hover:-translate-y-0.5 hover:shadow-sm',
                 ]"
                 :title="`${service.nama} — ${formatCountRounded(service.total)} pasien (7 hari). Klik untuk memfilter.`"
                 @click="toggleServiceFilter(service.service_id, service.nama)"
@@ -457,12 +457,12 @@
           </div>
         </section>
 
-        <!-- Baris bawah: ringkasan client-side -->
+        <!-- Baris bawah: ringkasan LLM (batch mingguan) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <section class="bg-surface rounded-xl border border-line shadow-sm p-3">
             <h3 class="text-xs font-bold text-ink mb-1.5">Ringkasan Prediksi</h3>
             <div
-              v-if="predictionLoading && !prediction"
+              v-if="insightLoading && !insight"
               class="space-y-1.5 animate-pulse"
               aria-label="Memuat ringkasan prediksi"
             >
@@ -470,18 +470,22 @@
               <div class="h-3 w-4/5 bg-line rounded"></div>
               <div class="h-3 w-3/5 bg-line rounded"></div>
             </div>
-            <ul v-else class="space-y-1 text-[10px] text-ink-muted leading-snug">
-              <li v-for="line in predictionSummary" :key="line" class="flex items-start gap-1.5">
+            <ul
+              v-else-if="predictionInsight.length"
+              class="space-y-1 text-[10px] text-ink-muted leading-snug"
+            >
+              <li v-for="line in predictionInsight" :key="line" class="flex items-start gap-1.5">
                 <span class="mt-1 h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0"></span>
                 <span>{{ line }}</span>
               </li>
             </ul>
+            <p v-else class="text-[10px] text-ink-muted">Insight belum tersedia.</p>
           </section>
 
           <section class="bg-surface rounded-xl border border-line shadow-sm p-3">
             <h3 class="text-xs font-bold text-ink mb-1.5">Ringkasan Distribusi &amp; Statistik</h3>
             <div
-              v-if="distributionLoading && !distribution"
+              v-if="insightLoading && !insight"
               class="space-y-1.5 animate-pulse"
               aria-label="Memuat ringkasan distribusi"
             >
@@ -489,14 +493,40 @@
               <div class="h-3 w-4/5 bg-line rounded"></div>
               <div class="h-3 w-3/5 bg-line rounded"></div>
             </div>
-            <ul v-else class="space-y-1 text-[10px] text-ink-muted leading-snug">
-              <li v-for="line in distributionSummary" :key="line" class="flex items-start gap-1.5">
+            <ul
+              v-else-if="distributionInsight.length"
+              class="space-y-1 text-[10px] text-ink-muted leading-snug"
+            >
+              <li v-for="line in distributionInsight" :key="line" class="flex items-start gap-1.5">
                 <span class="mt-1 h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0"></span>
                 <span>{{ line }}</span>
               </li>
             </ul>
+            <p v-else class="text-[10px] text-ink-muted">Insight belum tersedia.</p>
           </section>
         </div>
+        <div
+          v-if="insight"
+          class="flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-ink-muted"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              v-if="insight.sumber"
+              class="rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase"
+              :class="insight.sumber === 'llm' ? TONE_SAFE : TONE_WARNING"
+              >{{ insight.sumber === 'llm' ? 'LLM' : 'Fallback' }}</span
+            >
+            <span v-if="insight.generated_at"
+              >Diperbarui {{ formatDateTime(insight.generated_at) }}</span
+            >
+          </div>
+          <button type="button" class="font-semibold underline" @click="loadInsight">
+            Muat ulang
+          </button>
+        </div>
+        <p v-else-if="insightError" class="px-1 text-[10px] text-status-batal-text">
+          {{ insightError }}
+        </p>
       </div>
 
       <!-- Kolom kanan: profil usia pasien -->
@@ -651,6 +681,7 @@ import type {
   AgeClusteringResponse,
   AgeSegment,
   AgeSegmentName,
+  InsightPrediksiResponse,
   MonthlyVisit,
   NormalBandMethod,
   PredictionDay,
@@ -908,34 +939,6 @@ async function loadPrediction(): Promise<void> {
 
 watch(selectedServiceId, () => void loadPrediction(), { immediate: true })
 
-const predictionSummary = computed<string[]>(() => {
-  if (predictionError.value) return [predictionError.value]
-  if (predictionEmpty.value) return ['Data prediksi belum tersedia.']
-  const total = Math.round(predictionTotal.value)
-  const lines = [
-    `Total proyeksi 7 hari: ${formatCount(total)} pasien${
-      activeServiceLabel.value ? ` (layanan ${activeServiceLabel.value})` : ''
-    }.`,
-  ]
-  if (topService.value) {
-    lines.push(
-      `Layanan tertinggi: ${topService.value.nama} (${formatCountRounded(
-        topService.value.total,
-      )} pasien).`,
-    )
-  }
-  if (lowestService.value) {
-    lines.push(
-      `Layanan terendah: ${lowestService.value.nama} (${formatCountRounded(
-        lowestService.value.total,
-      )} pasien).`,
-    )
-  } else if (topService.value) {
-    lines.push('Hanya satu layanan tercatat pada periode prediksi ini.')
-  }
-  return lines
-})
-
 /* --- Distribusi kunjungan bulanan & harian --- */
 const currentYear = new Date().getFullYear()
 const year = ref(currentYear)
@@ -1039,25 +1042,6 @@ async function loadDistribution(): Promise<void> {
 
 watch([year, normalBandMethod], () => void loadDistribution(), { immediate: true })
 
-const distributionSummary = computed<string[]>(() => {
-  if (distributionError.value) return [distributionError.value]
-  const data = distribution.value
-  if (!data) return ['Data sebaran kunjungan belum tersedia.']
-  const daily = data.daily_poisson
-  const unit = daily.unit || 'pasien/hari'
-  const highestDay = [...daily.by_weekday].sort((a, b) => b.average_visits - a.average_visits)[0]
-  const method = normalBandMethodLabel.value
-  return [
-    `Rata-rata setahun: ${formatAverage(daily.average_per_day)} ${unit} pada tahun ${data.year}.`,
-    highestDay && highestDay.average_visits > 0
-      ? `Hari dengan rata-rata tertinggi: ${highestDay.label} (${formatCount(
-          highestDay.average_visits,
-        )} ${unit}).`
-      : 'Belum ada kunjungan harian tercatat pada tahun ini.',
-    `Metode rentang normal aktif: ${method}.`,
-  ]
-})
-
 /* --- Profil usia pasien --- */
 const clusterFrom = ref('')
 const clusterTo = ref('')
@@ -1126,4 +1110,37 @@ function resetClusterDates(): void {
 }
 
 watch([clusterFrom, clusterTo], () => void loadCluster(), { immediate: true })
+
+/* --- Ringkasan LLM (batch mingguan, bukan hitungan client-side) --- */
+const insight = ref<InsightPrediksiResponse | null>(null)
+const insightLoading = ref(false)
+const insightError = ref('')
+
+const predictionInsight = computed<string[]>(
+  () => insight.value?.ringkasan_prediksi_jatuh_tempo ?? [],
+)
+const distributionInsight = computed<string[]>(
+  () => insight.value?.ringkasan_distribusi_statistik ?? [],
+)
+
+let insightSeq = 0
+
+async function loadInsight(): Promise<void> {
+  const seq = ++insightSeq
+  insightLoading.value = true
+  insightError.value = ''
+  try {
+    const res = await analyticsService.getInsightPrediksi()
+    if (seq !== insightSeq) return
+    insight.value = res
+  } catch (error) {
+    if (seq !== insightSeq) return
+    insight.value = null
+    insightError.value = errorMessage(error, 'Gagal memuat insight.')
+  } finally {
+    if (seq === insightSeq) insightLoading.value = false
+  }
+}
+
+void loadInsight()
 </script>

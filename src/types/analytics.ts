@@ -77,3 +77,11 @@ export interface VisitDistributionResponse {
   monthly: MonthlyVisit[]
   daily_poisson: DailyPoisson
 }
+
+export interface InsightPrediksiResponse {
+  generated_at: string | null
+  sumber: 'llm' | 'fallback' | null
+  periode: { dari: string | null; sampai: string | null }
+  ringkasan_prediksi_jatuh_tempo: string[]
+  ringkasan_distribusi_statistik: string[]
+}
