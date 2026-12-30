@@ -433,7 +433,7 @@
           <button
             type="button"
             class="text-[11px] font-semibold text-brand px-2.5 py-1 rounded-md border border-line hover:bg-page transition-colors shrink-0"
-            @click="openPatientRecord"
+            @click="openPatientRecord(record.visit_id)"
           >
             Lihat Rekam Medis
           </button>
@@ -735,10 +735,11 @@ async function completeVisit() {
   }
 }
 
-function openPatientRecord() {
+function openPatientRecord(visitId: string) {
   if (!visit.value) return
   router.push({
-    path: `/bidan/rekam-medis/${visit.value.patient.id}`,
+    name: 'bidan-rekam-medis-soap',
+    params: { patientId: visit.value.patient.id, visitId },
     query: { from: route.path },
   })
 }
