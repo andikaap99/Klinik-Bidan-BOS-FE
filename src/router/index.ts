@@ -20,7 +20,9 @@ import ProfilBidan from '../pages/bidan/ProfilView.vue'
 import DetailKunjungan from '../pages/bidan/DetailKunjunganView.vue'
 import RekamMedisBidan from '../pages/bidan/RekamMedisView.vue'
 import RekamMedisDetailBidan from '../pages/bidan/RekamMedisDetailView.vue'
+import RekamMedisSoapBidan from '../pages/bidan/RekamMedisSoapView.vue'
 import BidanLayout from '../components/BidanLayout.vue'
+import { roleGuard } from './guard'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -49,32 +51,11 @@ const router = createRouter({
   { path: 'antrean/:visitId', name: 'bidan-antrean-detail', component: DetailKunjungan },
   { path: 'rekam-medis', name: 'bidan-rekam-medis', component: RekamMedisBidan },
   { path: 'rekam-medis/:patientId', name: 'bidan-rekam-medis-detail', component: RekamMedisDetailBidan },
+  { path: 'rekam-medis/:patientId/soap/:visitId', name: 'bidan-rekam-medis-soap', component: RekamMedisSoapBidan },
 ] },
   ],
 })
 
-function userRole(): string {
-  try {
-    const user = JSON.parse(localStorage.getItem('user') || 'null') as { role?: string } | null
-    return user?.role || ''
-  } catch {
-    return ''
-  }
-}
-
-router.beforeEach((to) => {
-  const isBidanArea = to.path.startsWith('/bidan')
-  if (!to.meta.requiresAuth) return true
-  if (!localStorage.getItem('token')) {
-    return {
-      path: isBidanArea ? '/bidan/login' : '/pasien/login',
-      query: { redirect: to.fullPath },
-    }
-  }
-  const role = userRole()
-  if (isBidanArea && role === 'pasien') return '/pasien/home'
-  if (!isBidanArea && role === 'bidan') return '/bidan/antrean'
-  return true
-})
+router.beforeEach(roleGuard)
 
 export default router

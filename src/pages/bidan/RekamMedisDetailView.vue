@@ -92,169 +92,23 @@
         </div>
       </div>
     </template>
-
-    <div
-      v-if="detailOpen"
-      class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center px-4 py-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Detail Rekam Medis"
-      @click.self="closeDetail"
-    >
-      <div
-        class="bg-surface rounded-2xl border border-line shadow-xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-4"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-bold text-ink">Detail Rekam Medis (SOAP)</h2>
-            <p v-if="selectedRecord" class="text-[11px] text-ink-muted mt-0.5">
-              {{ formatDate(selectedRecord.visit_date) }} ·
-              {{ selectedRecord.service.nama }}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Tutup detail rekam medis"
-            class="text-ink-muted hover:text-ink transition-colors shrink-0"
-            @click="closeDetail"
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div v-if="isLoadingRecord" class="text-xs text-ink-muted py-6 text-center">
-          Memuat detail rekam medis...
-        </div>
-
-        <div v-else-if="recordError" class="text-center py-6">
-          <p class="text-xs text-ink-muted">{{ recordError }}</p>
-          <button
-            v-if="selectedRecord"
-            type="button"
-            class="mt-2 text-[11px] font-semibold text-brand hover:underline"
-            @click="loadDetail(selectedRecord)"
-          >
-            Coba lagi
-          </button>
-        </div>
-
-        <div v-else-if="medicalRecord" class="mt-3 space-y-3">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Subjective
-            </p>
-            <p class="text-[13px] text-ink mt-1 whitespace-pre-line">
-              {{ medicalRecord.subjective || '-' }}
-            </p>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Objective
-            </p>
-            <div v-if="objectiveEntries.length" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1.5">
-              <div
-                v-for="[key, value] in objectiveEntries"
-                :key="key"
-                class="bg-page rounded-lg px-2.5 py-1.5"
-              >
-                <p class="text-[10px] uppercase tracking-wider text-ink-muted">{{ key }}</p>
-                <p class="text-xs font-medium text-ink mt-0.5">{{ formatValue(value) }}</p>
-              </div>
-            </div>
-            <p v-else class="text-xs text-ink-muted mt-1">-</p>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Assessment
-            </p>
-            <p class="text-[13px] text-ink mt-1 whitespace-pre-line">
-              {{ medicalRecord.assessment || '-' }}
-            </p>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Plan</p>
-            <p class="text-[13px] text-ink mt-1 whitespace-pre-line">
-              {{ medicalRecord.plan || '-' }}
-            </p>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Detail Layanan
-            </p>
-            <div
-              v-if="serviceDetailEntries.length"
-              class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1.5"
-            >
-              <div
-                v-for="[key, value] in serviceDetailEntries"
-                :key="key"
-                class="bg-page rounded-lg px-2.5 py-1.5"
-              >
-                <p class="text-[10px] uppercase tracking-wider text-ink-muted">{{ key }}</p>
-                <p class="text-xs font-medium text-ink mt-0.5">{{ formatValue(value) }}</p>
-              </div>
-            </div>
-            <p v-else class="text-xs text-ink-muted mt-1">-</p>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Catatan untuk Pasien
-            </p>
-            <p class="text-[13px] text-ink mt-1 whitespace-pre-line">
-              {{ medicalRecord.patient_note || '-' }}
-            </p>
-          </div>
-
-          <div
-            class="flex flex-wrap items-start justify-between gap-3 text-xs border-t border-line pt-2.5"
-          >
-            <span class="text-ink-muted">Jadwal Kontrol Berikutnya</span>
-            <span class="font-semibold text-ink tabular-nums">
-              {{ formatDate(medicalRecord.next_control_date) }}
-            </span>
-          </div>
-          <p v-if="medicalRecord.created_at" class="text-[11px] text-ink-muted">
-            Tercatat {{ formatDateTime(medicalRecord.created_at) }}
-          </p>
-        </div>
-
-        <div class="flex justify-end mt-4">
-          <button
-            type="button"
-            class="text-xs font-semibold text-ink px-3 py-1.5 rounded-lg border border-line hover:bg-page transition-colors"
-            @click="closeDetail"
-          >
-            Tutup
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { ArrowLeft, X } from 'lucide-vue-next'
-import { ApiError, visitService } from '@/services/visitService'
-import type {
-  MedicalRecordDetail,
-  MedicalRecordEntry,
-  MedicalRecordValue,
-  PatientMedicalRecordGroup,
-} from '@/types/medicalRecord'
-import { formatDate, formatDateTime } from '@/utils/date'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft } from 'lucide-vue-next'
+import { visitService } from '@/services/visitService'
+import type { MedicalRecordEntry, PatientMedicalRecordGroup } from '@/types/medicalRecord'
+import { formatDate } from '@/utils/date'
 import {
   recalledMedicalRecordGroup,
   rememberMedicalRecordGroup,
 } from '@/utils/medicalRecordCache'
 
 const route = useRoute()
+const router = useRouter()
 const patientId = computed(() => String(route.params.patientId ?? ''))
 const fromPath = computed(() => {
   const from = route.query.from
@@ -269,23 +123,6 @@ const group = ref<PatientMedicalRecordGroup | null>(null)
 const isLoading = ref(true)
 const loadError = ref('')
 
-const detailOpen = ref(false)
-const selectedRecord = ref<MedicalRecordEntry | null>(null)
-const medicalRecord = ref<MedicalRecordDetail | null>(null)
-const isLoadingRecord = ref(false)
-const recordError = ref('')
-
-const objectiveEntries = computed<[string, MedicalRecordValue][]>(() =>
-  Object.entries(medicalRecord.value?.objective ?? {}),
-)
-const serviceDetailEntries = computed<[string, MedicalRecordValue][]>(() =>
-  Object.entries(medicalRecord.value?.service_details ?? {}),
-)
-
-function formatValue(value: MedicalRecordValue): string {
-  return value === null || value === '' ? '-' : String(value)
-}
-
 let loadSeq = 0
 
 async function load() {
@@ -294,7 +131,6 @@ async function load() {
   isLoading.value = true
   loadError.value = ''
   group.value = null
-  closeDetail()
 
   if (!id) {
     loadError.value = 'Data pasien tidak ditemukan.'
@@ -327,41 +163,12 @@ async function load() {
   }
 }
 
-let recordSeq = 0
-
-async function loadDetail(record: MedicalRecordEntry) {
-  const seq = ++recordSeq
-  isLoadingRecord.value = true
-  recordError.value = ''
-  medicalRecord.value = null
-  try {
-    const detail = await visitService.getMedicalRecord(record.visit_id)
-    if (seq !== recordSeq) return
-    medicalRecord.value = detail
-  } catch (error) {
-    if (seq !== recordSeq) return
-    recordError.value =
-      error instanceof ApiError && error.status === 404
-        ? 'Rekam medis untuk kunjungan ini belum tersedia.'
-        : 'Gagal memuat detail rekam medis.'
-  } finally {
-    if (seq === recordSeq) isLoadingRecord.value = false
-  }
-}
-
 function openRecord(record: MedicalRecordEntry) {
-  selectedRecord.value = record
-  detailOpen.value = true
-  void loadDetail(record)
-}
-
-function closeDetail() {
-  recordSeq++
-  detailOpen.value = false
-  selectedRecord.value = null
-  medicalRecord.value = null
-  recordError.value = ''
-  isLoadingRecord.value = false
+  router.push({
+    name: 'bidan-rekam-medis-soap',
+    params: { patientId: patientId.value, visitId: record.visit_id },
+    query: { from: route.path },
+  })
 }
 
 watch(patientId, load, { immediate: true })

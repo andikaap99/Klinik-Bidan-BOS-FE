@@ -75,6 +75,7 @@ async function handleSubmit() {
       error.value = 'Akun ini terdaftar sebagai Pasien. Silakan masuk melalui halaman login Pasien (/pasien/login).'
       return
     }
+    localStorage.clear()
     localStorage.setItem('token', res.access_token)
     localStorage.setItem('user', JSON.stringify(res.user))
     const redirect = route.query.redirect
