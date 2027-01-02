@@ -7,7 +7,7 @@ import PasienLogin from '@/pages/pasien/Login.vue'
 import { authService } from '@/services/authService'
 
 vi.mock('@/services/authService', () => ({
-  authService: { login: vi.fn() },
+  authService: { login: vi.fn<typeof authService.login>() },
 }))
 
 const testRouter = () =>
